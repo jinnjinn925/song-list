@@ -789,17 +789,22 @@ main {
    追加改善：追従見出し・開閉アニメーション・共有・NEW
    ========================================================= */
 
-/* アーティスト見出しをスクロールに追従させる */
+/* アーティスト見出しをスクロールに追従させる（白背景なし、色なしのぼかしだけ） */
 .artist {
     position: sticky;
     top: 6px;
     z-index: 10;
-    background: rgba(255, 255, 255, 0.78);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
+    background: transparent;
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
     border-radius: 8px;
     padding-left: 8px;
     padding-right: 8px;
+}
+
+/* グループ構造に変えたため、見出しの間隔を付け直す */
+.artist-group:not(:first-child) .artist {
+    margin-top: 24px;
 }
 
 /* アコーディオンの開閉を滑らかにする */

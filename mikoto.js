@@ -367,8 +367,11 @@ function displaySongs(songs) {
                 updateSongCount();
             });
 
-            list.appendChild(groupHeaderDiv);
-            list.appendChild(newGroupSongs);
+            const groupDiv = document.createElement('div');
+            groupDiv.className = 'artist-group';
+            groupDiv.appendChild(groupHeaderDiv);
+            groupDiv.appendChild(newGroupSongs);
+            list.appendChild(groupDiv);
 
             groupSongsContainer = innerSongs;
         }
