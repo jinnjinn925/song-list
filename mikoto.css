@@ -558,3 +558,335 @@ main {
         font-size: 12px;
     }
 }
+
+/* =========================================================
+   追加機能：おまかせ・リクエスト文コピー
+   ========================================================= */
+
+.song {
+    cursor: pointer;
+}
+
+.song:active {
+    background: rgba(255, 255, 255, 0.45);
+    border-radius: 8px;
+}
+
+#page-header {
+    padding-right: 104px;
+}
+
+#omakase-button {
+    position: absolute;
+    top: 20px;
+    right: 16px;
+    height: 34px;
+    padding: 0 12px;
+    border: 1px solid rgba(255, 255, 255, 0.6);
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.65);
+    color: var(--theme-color, #222222);
+    font-size: 13px;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+#omakase-button:hover {
+    background: rgba(255, 255, 255, 0.85);
+}
+
+#page-header {
+    min-height: 106px;
+}
+
+#toggle-all-button {
+    position: absolute;
+    top: 62px;
+    right: 16px;
+    height: 34px;
+    padding: 0 12px;
+    border: 1px solid rgba(255, 255, 255, 0.6);
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.65);
+    color: var(--theme-color, #222222);
+    font-size: 13px;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+#toggle-all-button:hover {
+    background: rgba(255, 255, 255, 0.85);
+}
+
+@media (max-width: 400px) {
+    #omakase-button {
+        top: 16px;
+        right: 12px;
+    }
+
+    #toggle-all-button {
+        top: 58px;
+        right: 12px;
+    }
+}
+
+.song.omakase-highlight {
+    background: rgba(255, 213, 79, 0.55);
+    border-radius: 8px;
+}
+
+#toast {
+    position: fixed;
+    left: 50%;
+    bottom: 96px;
+    transform: translateX(-50%) translateY(8px);
+    background: rgba(30, 30, 30, 0.88);
+    color: #ffffff;
+    padding: 10px 18px;
+    border-radius: 9999px;
+    font-size: 14px;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+    z-index: 2000;
+}
+
+#toast.visible {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+}
+
+#omakase-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.45);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 2000;
+}
+
+#omakase-overlay.visible {
+    display: flex;
+}
+
+.omakase-card {
+    background: rgba(255, 255, 255, 0.97);
+    border-radius: 16px;
+    padding: 24px 20px;
+    width: 100%;
+    max-width: 420px;
+    text-align: center;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+}
+
+.omakase-label {
+    font-size: 13px;
+    color: #666666;
+    margin-bottom: 8px;
+}
+
+.omakase-title {
+    font-size: 22px;
+    font-weight: 700;
+    color: #222222;
+}
+
+.omakase-artist {
+    font-size: 15px;
+    color: #555555;
+    margin-top: 4px;
+}
+
+.omakase-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    margin-top: 18px;
+}
+
+.omakase-actions button {
+    height: 40px;
+    padding: 0 14px;
+    border-radius: 9999px;
+    border: 1px solid rgba(0, 0, 0, 0.15);
+    background: #ffffff;
+    color: #222222;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.omakase-actions button.primary {
+    background: var(--theme-color, #333333);
+    border-color: var(--theme-color, #333333);
+    color: #ffffff;
+}
+
+
+/* =========================================================
+   デザイン改善：読みやすさ・一覧性
+   ========================================================= */
+
+/* パネルの白を濃くして、背景写真に文字が負けないようにする */
+#song-list {
+    background: rgba(255, 255, 255, 0.55);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+}
+
+/* 曲の行：余白を広げ、区切り線で視線を案内する */
+.song {
+    padding: 12px 8px;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+.artist-songs .song:last-child {
+    border-bottom: none;
+}
+
+/* 開いている間は曲数を隠す（閉じている時だけ中身の量を示す） */
+.artist:not(.collapsed) .artist-count {
+    display: none;
+}
+
+/* アーティスト名の横の曲数 */
+.artist-count {
+    margin-right: auto;
+    margin-left: 2px;
+    font-size: 13px;
+    font-weight: 400;
+    color: #666666;
+}
+
+/* フル／自信曲タグ */
+.song-tag {
+    display: inline-block;
+    margin-left: 8px;
+    padding: 2px 8px;
+    border-radius: 9999px;
+    font-size: 11px;
+    font-weight: 600;
+    vertical-align: 2px;
+    white-space: nowrap;
+}
+
+.tag-full {
+    background: var(--theme-color, #333333);
+    color: #ffffff;
+}
+
+.tag-confident {
+    background: rgba(255, 213, 79, 0.25);
+    border: 1px solid rgba(217, 164, 0, 0.55);
+    color: #8a6d00;
+}
+
+
+/* =========================================================
+   追加改善：追従見出し・開閉アニメーション・共有・NEW
+   ========================================================= */
+
+/* アーティスト見出しをスクロールに追従させる（パネルと同じすりガラスにして帯に見せない） */
+.artist {
+    position: sticky;
+    top: 6px;
+    z-index: 10;
+    background: rgba(255, 255, 255, 0.55);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-radius: 8px;
+    padding-left: 8px;
+    padding-right: 8px;
+}
+
+/* グループ構造に変えたため、見出しの間隔を付け直す */
+.artist-group:not(:first-child) .artist {
+    margin-top: 24px;
+}
+
+/* アコーディオンの開閉を滑らかにする */
+.artist-songs {
+    display: grid;
+    grid-template-rows: 1fr;
+    transition: grid-template-rows 0.35s ease;
+}
+
+.artist-songs.collapsed {
+    display: grid;
+    grid-template-rows: 0fr;
+}
+
+.artist-songs-inner {
+    overflow: hidden;
+    min-height: 0;
+}
+
+/* NEWタグ */
+.tag-new {
+    background: #e5484d;
+    color: #ffffff;
+}
+
+/* 共有ボタン（右上、おまかせ・全て開くの下） */
+#page-header {
+    min-height: 148px;
+}
+
+#share-button {
+    position: absolute;
+    top: 104px;
+    right: 16px;
+    height: 34px;
+    padding: 0 12px;
+    border: 1px solid rgba(255, 255, 255, 0.6);
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.65);
+    color: var(--theme-color, #222222);
+    font-size: 13px;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+#share-button:hover {
+    background: rgba(255, 255, 255, 0.85);
+}
+
+@media (max-width: 400px) {
+    #share-button {
+        top: 96px;
+        right: 12px;
+    }
+}
+
+
+/* =========================================================
+   明るい文字色のページ向け（白文字でも見えるように背景側を暗くする）
+   ========================================================= */
+
+body.light-text #song-list {
+    background: rgba(25, 25, 25, 0.35);
+    border-color: rgba(255, 255, 255, 0.15);
+}
+
+body.light-text .artist {
+    background: rgba(25, 25, 25, 0.5);
+}
+
+body.light-text .artist-count {
+    color: #d8d8d8;
+}
+
+body.light-text .song {
+    border-bottom-color: rgba(255, 255, 255, 0.14);
+}
+
+body.light-theme .tag-full {
+    color: #222222;
+}
+
+body.light-theme .omakase-actions button.primary {
+    color: #222222;
+}

@@ -318,6 +318,14 @@ function displaySongs(songs) {
         statusFilter === 'all'
     );
 
+    const groupCounts = {};
+    songs.forEach(song => {
+        const key = sortOrder === 'artist'
+            ? song.artist
+            : (getRow(song.title_initial) ? getRow(song.title_initial) + '行' : 'その他');
+        groupCounts[key] = (groupCounts[key] || 0) + 1;
+    });
+
     songs.forEach(song => {
         const groupKey = sortOrder === 'artist' 
             ? song.artist 
@@ -327,11 +335,23 @@ function displaySongs(songs) {
             currentGroup = groupKey;
 
             const groupHeaderDiv = document.createElement('div');
-            groupHeaderDiv.textContent = groupKey;
             groupHeaderDiv.className = 'artist';
+
+            const nameSpan = document.createElement('span');
+            nameSpan.textContent = groupKey;
+            groupHeaderDiv.appendChild(nameSpan);
+
+            const countSpan = document.createElement('span');
+            countSpan.className = 'artist-count';
+            countSpan.textContent = `（${groupCounts[groupKey]}）`;
+            groupHeaderDiv.appendChild(countSpan);
 
             const newGroupSongs = document.createElement('div');
             newGroupSongs.className = 'artist-songs';
+
+            const innerSongs = document.createElement('div');
+            innerSongs.className = 'artist-songs-inner';
+            newGroupSongs.appendChild(innerSongs);
 
             if (shouldOpen) {
                 newGroupSongs.classList.remove('collapsed');
@@ -347,20 +367,35 @@ function displaySongs(songs) {
                 updateSongCount();
             });
 
-            list.appendChild(groupHeaderDiv);
-            list.appendChild(newGroupSongs);
+            const groupDiv = document.createElement('div');
+            groupDiv.className = 'artist-group';
+            groupDiv.appendChild(groupHeaderDiv);
+            groupDiv.appendChild(newGroupSongs);
+            list.appendChild(groupDiv);
 
-            groupSongsContainer = newGroupSongs;
+            groupSongsContainer = innerSongs;
         }
 
         const songDiv = document.createElement('div');
         songDiv.className = 'song';
+        songDiv.title = 'タップで曲名をコピー';
+        songDiv._song = song;
+        songDiv.addEventListener('click', () => {
+            copyRequestText(song);
+        });
 
         const titleDiv = document.createElement('div');
-        if (sortOrder === 'title') {
-            titleDiv.textContent = `${song.title} (${song.artist})${song.complete ? ' *' : ''}`;
-        } else {
-            titleDiv.textContent = song.title + (song.complete ? ' *' : '');
+        titleDiv.textContent = sortOrder === 'title'
+            ? `${song.title} (${song.artist})`
+            : song.title;
+        if (newSongIds.has(song.id)) {
+            titleDiv.appendChild(makeTag('NEW', 'song-tag tag-new'));
+        }
+        if (song.complete) {
+            titleDiv.appendChild(makeTag('フル', 'song-tag tag-full'));
+        }
+        if (song.confident) {
+            titleDiv.appendChild(makeTag('自信曲', 'song-tag tag-confident'));
         }
 
         songDiv.appendChild(titleDiv);
@@ -374,6 +409,7 @@ function displaySongs(songs) {
 // =========================
 
 function updateSongCount() {
+    updateToggleAllLabel();
     const total = data.length;
 
     const visible = document.querySelectorAll(
@@ -842,6 +878,30 @@ function applyStreamerDesign(streamer) {
     }
 
     displayFavoriteArtists(streamer.favorite_artists || []);
+
+    // 白文字など明るい文字色のページでは、背景側を暗くして文字が見えるようにする
+    document.body.classList.toggle(
+        'light-text',
+        isLightColor(streamer.artist_color || streamer.title_color)
+    );
+    document.body.classList.toggle(
+        'light-theme',
+        isLightColor(streamer.theme_color)
+    );
+}
+
+// 色の明るさ（相対輝度）を判定する
+function isLightColor(color) {
+    if (!color) return false;
+    const hex = color.trim().replace('#', '');
+    const full = hex.length === 3
+        ? hex.split('').map(ch => ch + ch).join('')
+        : hex;
+    if (!/^[0-9a-fA-F]{6}$/.test(full)) return false;
+    const r = parseInt(full.slice(0, 2), 16) / 255;
+    const g = parseInt(full.slice(2, 4), 16) / 255;
+    const b = parseInt(full.slice(4, 6), 16) / 255;
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.6;
 }
 
 
@@ -849,12 +909,210 @@ function applyStreamerDesign(streamer) {
 function applyData(streamer, songs) {
     applyStreamerDesign(streamer);
 
+    // ブラウザのタブや履歴で誰のページか分かるよう、タイトルへ名前と曲数を入れる
+    document.title = `${streamer.name}の歌リスト（${songs.length}曲）`;
+    const ogTitle = document.querySelector('meta[property="og:title"]');
+    if (ogTitle) ogTitle.setAttribute('content', document.title);
+    const ogDescription = document.querySelector('meta[property="og:description"]');
+    if (ogDescription) ogDescription.setAttribute('content', `${streamer.name}さんが歌える曲の一覧です（全${songs.length}曲）。`);
+
+    // 最近追加された曲（登録IDの大きい順に最大3曲）をNEW表示にする
+    newSongIds = new Set(
+        songs.length >= 8
+            ? [...songs].sort((a, b) => b.id - a.id).slice(0, 3).map(song => song.id)
+            : []
+    );
+
     data = songs;
 
     buildNavMenu();
     render();
 }
 
+
+
+// =========================
+// リクエスト文コピー・おまかせ
+// =========================
+
+const omakaseButton = document.getElementById('omakase-button');
+
+let newSongIds = new Set();
+
+const shareButton = document.getElementById('share-button');
+
+if (shareButton) {
+    shareButton.addEventListener('click', async () => {
+        if (navigator.share) {
+            try {
+                await navigator.share({ title: document.title, url: location.href });
+            } catch (e) {
+                // 共有をキャンセルした場合は何もしない
+            }
+        } else {
+            const ok = await copyText(location.href);
+            showToast(ok ? 'リンクをコピーしました' : 'コピーできませんでした');
+        }
+    });
+}
+
+function makeTag(text, className) {
+    const tag = document.createElement('span');
+    tag.className = className;
+    tag.textContent = text;
+    return tag;
+}
+
+function requestText(song) {
+    return `「${song.title}」（${song.artist}）`;
+}
+
+async function copyText(text) {
+    try {
+        await navigator.clipboard.writeText(text);
+        return true;
+    } catch (e) {
+        // クリップボードAPIが使えない環境向けの代替手段
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        let ok = false;
+        try {
+            ok = document.execCommand('copy');
+        } catch (err) {
+            ok = false;
+        }
+        document.body.removeChild(textarea);
+        return ok;
+    }
+}
+
+function copyRequestText(song) {
+    copyText(requestText(song)).then(ok => {
+        showToast(ok ? '曲名をコピーしました' : 'コピーできませんでした');
+    });
+}
+
+let toastTimer = null;
+
+function showToast(message) {
+    let toast = document.getElementById('toast');
+    if (!toast) {
+        toast = document.createElement('div');
+        toast.id = 'toast';
+        document.body.appendChild(toast);
+    }
+    toast.textContent = message;
+    toast.classList.add('visible');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+        toast.classList.remove('visible');
+    }, 2000);
+}
+
+// 選ばれた曲までスクロールして、少し光らせて場所を示す
+function revealOmakaseSong() {
+    if (!omakaseSong) return;
+    document.querySelectorAll('.song.omakase-highlight').forEach(div => {
+        div.classList.remove('omakase-highlight');
+    });
+    const divs = document.querySelectorAll('.artist-songs:not(.collapsed) .song');
+    for (const div of divs) {
+        if (div._song === omakaseSong) {
+            div.scrollIntoView({ block: 'center', behavior: 'smooth' });
+            div.classList.add('omakase-highlight');
+            setTimeout(() => div.classList.remove('omakase-highlight'), 3000);
+            break;
+        }
+    }
+}
+
+let omakaseSong = null;
+
+function pickOmakase() {
+    if (!data || data.length === 0) return;
+
+    // 今開いているアコーディオンの中から選ぶ（全部閉じていたら全体から選ぶ）
+    let pool = [];
+    document.querySelectorAll('.artist-songs:not(.collapsed) .song').forEach(div => {
+        if (div._song) pool.push(div._song);
+    });
+    if (pool.length === 0) pool = data;
+    omakaseSong = pool[Math.floor(Math.random() * pool.length)];
+
+    let overlay = document.getElementById('omakase-overlay');
+    if (!overlay) {
+        overlay = document.createElement('div');
+        overlay.id = 'omakase-overlay';
+        overlay.innerHTML = `
+            <div class="omakase-card">
+                <div class="omakase-label">おまかせの1曲</div>
+                <div class="omakase-title"></div>
+                <div class="omakase-artist"></div>
+                <div class="omakase-actions">
+                    <button type="button" class="primary" id="omakase-copy">曲名をコピー</button>
+                    <button type="button" id="omakase-again">もう一度</button>
+                    <button type="button" id="omakase-close">閉じる</button>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(overlay);
+        const closeOmakase = () => {
+            overlay.classList.remove('visible');
+            revealOmakaseSong();
+        };
+        overlay.addEventListener('click', (e) => {
+            if (e.target === overlay) closeOmakase();
+        });
+        overlay.querySelector('#omakase-close').addEventListener('click', closeOmakase);
+        overlay.querySelector('#omakase-again').addEventListener('click', pickOmakase);
+        overlay.querySelector('#omakase-copy').addEventListener('click', () => {
+            if (omakaseSong) copyRequestText(omakaseSong);
+        });
+    }
+
+    overlay.querySelector('.omakase-title').textContent = omakaseSong.title;
+    overlay.querySelector('.omakase-artist').textContent = omakaseSong.artist;
+    overlay.classList.add('visible');
+}
+
+if (omakaseButton) {
+    omakaseButton.addEventListener('click', pickOmakase);
+}
+
+
+// =========================
+// アコーディオン一括開閉
+// =========================
+
+const toggleAllButton = document.getElementById('toggle-all-button');
+
+function updateToggleAllLabel() {
+    if (!toggleAllButton) return;
+    const anyClosed = document.querySelector('.artist-songs.collapsed') !== null;
+    toggleAllButton.textContent = anyClosed ? '全て開く' : '全て閉じる';
+}
+
+function toggleAllGroups() {
+    const containers = document.querySelectorAll('.artist-songs');
+    if (containers.length === 0) return;
+    const anyClosed = document.querySelector('.artist-songs.collapsed') !== null;
+    containers.forEach(container => {
+        container.classList.toggle('collapsed', !anyClosed);
+    });
+    document.querySelectorAll('.artist').forEach(header => {
+        header.classList.toggle('collapsed', !anyClosed);
+    });
+    updateToggleAllLabel();
+    updateSongCount();
+}
+
+if (toggleAllButton) {
+    toggleAllButton.addEventListener('click', toggleAllGroups);
+}
 
 
 // =========================
