@@ -747,6 +747,11 @@ main {
     border-bottom: none;
 }
 
+/* 開いている間は曲数を隠す（閉じている時だけ中身の量を示す） */
+.artist:not(.collapsed) .artist-count {
+    display: none;
+}
+
 /* アーティスト名の横の曲数 */
 .artist-count {
     margin-right: auto;
