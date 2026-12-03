@@ -920,3 +920,76 @@ body.light-theme .omakase-actions button.primary {
 html {
     scrollbar-gutter: stable;
 }
+
+
+/* =========================================================
+   セットリストモード
+   ========================================================= */
+
+#setlist-dock {
+    position: fixed;
+    right: 12px;
+    bottom: 84px;
+    z-index: 1500;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+#setlist-dock #setlist-count,
+#setlist-dock #setlist-copy,
+#setlist-dock #setlist-clear {
+    display: none;
+}
+
+#setlist-dock.show #setlist-count,
+#setlist-dock.show #setlist-copy,
+#setlist-dock.show #setlist-clear {
+    display: inline-block;
+}
+
+#setlist-dock button {
+    height: 34px;
+    padding: 0 12px;
+    border: 1px solid rgba(255, 255, 255, 0.6);
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.85);
+    color: var(--theme-color, #222222);
+    font-size: 13px;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+}
+
+#setlist-dock #setlist-button.active,
+#setlist-dock #setlist-copy {
+    background: var(--theme-color, #184F88);
+    color: #ffffff;
+    border-color: transparent;
+}
+
+#setlist-count {
+    padding: 6px 12px;
+    border-radius: 9999px;
+    background: rgba(30, 30, 30, 0.85);
+    color: #ffffff;
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+.song.setlist-selected {
+    position: relative;
+    background: rgba(24, 79, 136, 0.10);
+    background: color-mix(in srgb, var(--theme-color, #184F88) 14%, transparent);
+    border-radius: 8px;
+}
+
+.song.setlist-selected::after {
+    content: '✓';
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--theme-color, #184F88);
+    font-weight: 700;
+}

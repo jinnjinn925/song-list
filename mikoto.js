@@ -380,8 +380,15 @@ function displaySongs(songs) {
         songDiv.className = 'song';
         songDiv.title = 'タップで曲名をコピー';
         songDiv._song = song;
+        if (setlistSelected.has(song.id)) {
+            songDiv.classList.add('setlist-selected');
+        }
         songDiv.addEventListener('click', () => {
-            copyRequestText(song);
+            if (setlistMode) {
+                toggleSetlistSong(song, songDiv);
+            } else {
+                copyRequestText(song);
+            }
         });
 
         const titleDiv = document.createElement('div');
@@ -1093,6 +1100,74 @@ function pickOmakase() {
     overlay.querySelector('.omakase-title').textContent = omakaseSong.title;
     overlay.querySelector('.omakase-artist').textContent = omakaseSong.artist;
     overlay.classList.add('visible');
+}
+
+
+// =========================
+// セットリストモード（複数曲を選んでまとめてコピー）
+// =========================
+
+let setlistMode = false;
+const setlistSelected = new Map();
+
+const setlistButton = document.getElementById('setlist-button');
+const setlistDock = document.getElementById('setlist-dock');
+const setlistCount = document.getElementById('setlist-count');
+
+function updateSetlistBar() {
+    const n = setlistSelected.size;
+    if (setlistCount) setlistCount.textContent = `${n}曲選択中`;
+    if (setlistButton) {
+        setlistButton.textContent = n > 0 ? `セットリスト（${n}）` : 'セットリスト';
+    }
+}
+
+function toggleSetlistSong(song, songDiv) {
+    if (setlistSelected.has(song.id)) {
+        setlistSelected.delete(song.id);
+        if (songDiv) songDiv.classList.remove('setlist-selected');
+    } else {
+        setlistSelected.set(song.id, song);
+        if (songDiv) songDiv.classList.add('setlist-selected');
+    }
+    updateSetlistBar();
+}
+
+if (setlistButton && setlistDock) {
+    setlistButton.addEventListener('click', () => {
+        setlistMode = !setlistMode;
+        setlistButton.classList.toggle('active', setlistMode);
+        setlistDock.classList.toggle('show', setlistMode);
+        if (setlistMode) {
+            showToast('セットリストモード：タップで曲を選べます');
+        }
+        updateSetlistBar();
+    });
+}
+
+const setlistCopyButton = document.getElementById('setlist-copy');
+if (setlistCopyButton) {
+    setlistCopyButton.addEventListener('click', () => {
+        if (setlistSelected.size === 0) {
+            showToast('曲が選ばれていません');
+            return;
+        }
+        const lines = Array.from(setlistSelected.values()).map(requestText).join('\n');
+        copyText(lines).then(ok => {
+            showToast(ok ? `${setlistSelected.size}曲をコピーしました` : 'コピーできませんでした');
+        });
+    });
+}
+
+const setlistClearButton = document.getElementById('setlist-clear');
+if (setlistClearButton) {
+    setlistClearButton.addEventListener('click', () => {
+        setlistSelected.clear();
+        document.querySelectorAll('.song.setlist-selected').forEach(div => {
+            div.classList.remove('setlist-selected');
+        });
+        updateSetlistBar();
+    });
 }
 
 if (omakaseButton) {
