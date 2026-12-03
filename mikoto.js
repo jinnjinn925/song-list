@@ -878,6 +878,30 @@ function applyStreamerDesign(streamer) {
     }
 
     displayFavoriteArtists(streamer.favorite_artists || []);
+
+    // 白文字など明るい文字色のページでは、背景側を暗くして文字が見えるようにする
+    document.body.classList.toggle(
+        'light-text',
+        isLightColor(streamer.artist_color || streamer.title_color)
+    );
+    document.body.classList.toggle(
+        'light-theme',
+        isLightColor(streamer.theme_color)
+    );
+}
+
+// 色の明るさ（相対輝度）を判定する
+function isLightColor(color) {
+    if (!color) return false;
+    const hex = color.trim().replace('#', '');
+    const full = hex.length === 3
+        ? hex.split('').map(ch => ch + ch).join('')
+        : hex;
+    if (!/^[0-9a-fA-F]{6}$/.test(full)) return false;
+    const r = parseInt(full.slice(0, 2), 16) / 255;
+    const g = parseInt(full.slice(2, 4), 16) / 255;
+    const b = parseInt(full.slice(4, 6), 16) / 255;
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.6;
 }
 
 

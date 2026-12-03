@@ -860,3 +860,32 @@ main {
         right: 12px;
     }
 }
+
+
+/* =========================================================
+   明るい文字色のページ向け（白文字でも見えるように背景側を暗くする）
+   ========================================================= */
+
+body.light-text #song-list {
+    background: rgba(25, 25, 25, 0.35);
+}
+
+body.light-text .artist {
+    background: rgba(25, 25, 25, 0.5);
+}
+
+body.light-text .artist-count {
+    color: #d8d8d8;
+}
+
+body.light-text .song {
+    border-bottom-color: rgba(255, 255, 255, 0.14);
+}
+
+body.light-theme .tag-full {
+    color: #222222;
+}
+
+body.light-theme .omakase-actions button.primary {
+    color: #222222;
+}
