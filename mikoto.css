@@ -789,14 +789,14 @@ main {
    追加改善：追従見出し・開閉アニメーション・共有・NEW
    ========================================================= */
 
-/* アーティスト見出しをスクロールに追従させる（白背景なし、色なしのぼかしだけ） */
+/* アーティスト見出しをスクロールに追従させる（パネルと同じすりガラスにして帯に見せない） */
 .artist {
     position: sticky;
     top: 6px;
     z-index: 10;
-    background: transparent;
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
+    background: rgba(255, 255, 255, 0.55);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
     border-radius: 8px;
     padding-left: 8px;
     padding-right: 8px;
