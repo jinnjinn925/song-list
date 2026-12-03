@@ -379,6 +379,7 @@ function displaySongs(songs) {
 // =========================
 
 function updateSongCount() {
+    updateToggleAllLabel();
     const total = data.length;
 
     const visible = document.querySelectorAll(
@@ -993,6 +994,37 @@ function pickOmakase() {
 
 if (omakaseButton) {
     omakaseButton.addEventListener('click', pickOmakase);
+}
+
+
+// =========================
+// アコーディオン一括開閉
+// =========================
+
+const toggleAllButton = document.getElementById('toggle-all-button');
+
+function updateToggleAllLabel() {
+    if (!toggleAllButton) return;
+    const anyClosed = document.querySelector('.artist-songs.collapsed') !== null;
+    toggleAllButton.textContent = anyClosed ? '全て開く' : '全て閉じる';
+}
+
+function toggleAllGroups() {
+    const containers = document.querySelectorAll('.artist-songs');
+    if (containers.length === 0) return;
+    const anyClosed = document.querySelector('.artist-songs.collapsed') !== null;
+    containers.forEach(container => {
+        container.classList.toggle('collapsed', !anyClosed);
+    });
+    document.querySelectorAll('.artist').forEach(header => {
+        header.classList.toggle('collapsed', !anyClosed);
+    });
+    updateToggleAllLabel();
+    updateSongCount();
+}
+
+if (toggleAllButton) {
+    toggleAllButton.addEventListener('click', toggleAllGroups);
 }
 
 

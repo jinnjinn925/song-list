@@ -595,9 +595,37 @@ main {
     background: rgba(255, 255, 255, 0.85);
 }
 
+#page-header {
+    min-height: 106px;
+}
+
+#toggle-all-button {
+    position: absolute;
+    top: 62px;
+    right: 16px;
+    height: 34px;
+    padding: 0 12px;
+    border: 1px solid rgba(255, 255, 255, 0.6);
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.65);
+    color: var(--theme-color, #222222);
+    font-size: 13px;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+#toggle-all-button:hover {
+    background: rgba(255, 255, 255, 0.85);
+}
+
 @media (max-width: 400px) {
     #omakase-button {
         top: 16px;
+        right: 12px;
+    }
+
+    #toggle-all-button {
+        top: 58px;
         right: 12px;
     }
 }
