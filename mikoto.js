@@ -355,7 +355,7 @@ function displaySongs(songs) {
 
         const songDiv = document.createElement('div');
         songDiv.className = 'song';
-        songDiv.title = 'タップでリクエスト文をコピー';
+        songDiv.title = 'タップで曲名をコピー';
         songDiv._song = song;
         songDiv.addEventListener('click', () => {
             copyRequestText(song);
@@ -876,7 +876,7 @@ function applyData(streamer, songs) {
 const omakaseButton = document.getElementById('omakase-button');
 
 function requestText(song) {
-    return `「${song.title}」（${song.artist}）をリクエストします！`;
+    return `「${song.title}」（${song.artist}）`;
 }
 
 async function copyText(text) {
@@ -904,7 +904,7 @@ async function copyText(text) {
 
 function copyRequestText(song) {
     copyText(requestText(song)).then(ok => {
-        showToast(ok ? 'リクエスト文をコピーしました' : 'コピーできませんでした');
+        showToast(ok ? '曲名をコピーしました' : 'コピーできませんでした');
     });
 }
 
@@ -965,7 +965,7 @@ function pickOmakase() {
                 <div class="omakase-title"></div>
                 <div class="omakase-artist"></div>
                 <div class="omakase-actions">
-                    <button type="button" class="primary" id="omakase-copy">リクエスト文をコピー</button>
+                    <button type="button" class="primary" id="omakase-copy">曲名をコピー</button>
                     <button type="button" id="omakase-again">もう一度</button>
                     <button type="button" id="omakase-close">閉じる</button>
                 </div>
