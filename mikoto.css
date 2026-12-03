@@ -790,6 +790,18 @@ main {
     color: #33608f;
 }
 
+.tag-both {
+    background: rgba(90, 160, 120, 0.10);
+    border: 1px solid rgba(60, 140, 95, 0.55);
+    color: #2e7d52;
+}
+
+body.light-text .tag-both {
+    background: rgba(90, 160, 120, 0.16);
+    border-color: rgba(140, 210, 170, 0.6);
+    color: #a4dabb;
+}
+
 body.light-text .tag-practice {
     background: rgba(90, 140, 200, 0.18);
     border-color: rgba(150, 190, 240, 0.6);
