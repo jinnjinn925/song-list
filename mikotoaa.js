@@ -1040,12 +1040,21 @@ let omakaseSong = null;
 function pickOmakase() {
     if (!data || data.length === 0) return;
 
-    // 今開いているアコーディオンの中から選ぶ（全部閉じていたら全体から選ぶ）
+    // 今開いているアコーディオンの中から選ぶ。
+    // 全部閉じていたら、今画面に表示されている（検索・絞り込み・並び替え適用後の）曲から選ぶ
     let pool = [];
     document.querySelectorAll('.artist-songs:not(.collapsed) .song').forEach(div => {
         if (div._song) pool.push(div._song);
     });
-    if (pool.length === 0) pool = data;
+    if (pool.length === 0) {
+        document.querySelectorAll('#song-list .song').forEach(div => {
+            if (div._song) pool.push(div._song);
+        });
+    }
+    if (pool.length === 0) {
+        showToast('表示中の曲がありません');
+        return;
+    }
     omakaseSong = pool[Math.floor(Math.random() * pool.length)];
 
     let overlay = document.getElementById('omakase-overlay');
