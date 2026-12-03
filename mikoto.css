@@ -890,3 +890,9 @@ body.light-theme .tag-full {
 body.light-theme .omakase-actions button.primary {
     color: #222222;
 }
+
+
+/* スクロールバーの有無で中央寄せの位置がずれないように、常にスクロールバー分の溝を確保する */
+html {
+    scrollbar-gutter: stable;
+}
