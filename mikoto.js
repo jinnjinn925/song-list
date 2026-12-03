@@ -355,6 +355,10 @@ function displaySongs(songs) {
 
         const songDiv = document.createElement('div');
         songDiv.className = 'song';
+        songDiv.title = 'タップでリクエスト文をコピー';
+        songDiv.addEventListener('click', () => {
+            copyRequestText(song);
+        });
 
         const titleDiv = document.createElement('div');
         if (sortOrder === 'title') {
@@ -849,12 +853,120 @@ function applyStreamerDesign(streamer) {
 function applyData(streamer, songs) {
     applyStreamerDesign(streamer);
 
+    // ブラウザのタブや履歴で誰のページか分かるよう、タイトルへ名前と曲数を入れる
+    document.title = `${streamer.name}の歌リスト（${songs.length}曲）`;
+    const ogTitle = document.querySelector('meta[property="og:title"]');
+    if (ogTitle) ogTitle.setAttribute('content', document.title);
+    const ogDescription = document.querySelector('meta[property="og:description"]');
+    if (ogDescription) ogDescription.setAttribute('content', `${streamer.name}さんが歌える曲の一覧です（全${songs.length}曲）。`);
+
     data = songs;
 
     buildNavMenu();
     render();
 }
 
+
+
+// =========================
+// リクエスト文コピー・おまかせ
+// =========================
+
+const omakaseButton = document.getElementById('omakase-button');
+
+function requestText(song) {
+    return `「${song.title}」（${song.artist}）をリクエストします！`;
+}
+
+async function copyText(text) {
+    try {
+        await navigator.clipboard.writeText(text);
+        return true;
+    } catch (e) {
+        // クリップボードAPIが使えない環境向けの代替手段
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        let ok = false;
+        try {
+            ok = document.execCommand('copy');
+        } catch (err) {
+            ok = false;
+        }
+        document.body.removeChild(textarea);
+        return ok;
+    }
+}
+
+function copyRequestText(song) {
+    copyText(requestText(song)).then(ok => {
+        showToast(ok ? 'リクエスト文をコピーしました' : 'コピーできませんでした');
+    });
+}
+
+let toastTimer = null;
+
+function showToast(message) {
+    let toast = document.getElementById('toast');
+    if (!toast) {
+        toast = document.createElement('div');
+        toast.id = 'toast';
+        document.body.appendChild(toast);
+    }
+    toast.textContent = message;
+    toast.classList.add('visible');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+        toast.classList.remove('visible');
+    }, 2000);
+}
+
+let omakaseSong = null;
+
+function pickOmakase() {
+    if (!data || data.length === 0) return;
+    omakaseSong = data[Math.floor(Math.random() * data.length)];
+
+    let overlay = document.getElementById('omakase-overlay');
+    if (!overlay) {
+        overlay = document.createElement('div');
+        overlay.id = 'omakase-overlay';
+        overlay.innerHTML = `
+            <div class="omakase-card">
+                <div class="omakase-label">おまかせの1曲</div>
+                <div class="omakase-title"></div>
+                <div class="omakase-artist"></div>
+                <div class="omakase-actions">
+                    <button type="button" class="primary" id="omakase-copy">リクエスト文をコピー</button>
+                    <button type="button" id="omakase-again">もう一度</button>
+                    <button type="button" id="omakase-close">閉じる</button>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(overlay);
+        overlay.addEventListener('click', (e) => {
+            if (e.target === overlay) overlay.classList.remove('visible');
+        });
+        overlay.querySelector('#omakase-close').addEventListener('click', () => {
+            overlay.classList.remove('visible');
+        });
+        overlay.querySelector('#omakase-again').addEventListener('click', pickOmakase);
+        overlay.querySelector('#omakase-copy').addEventListener('click', () => {
+            if (omakaseSong) copyRequestText(omakaseSong);
+        });
+    }
+
+    overlay.querySelector('.omakase-title').textContent = omakaseSong.title;
+    overlay.querySelector('.omakase-artist').textContent = omakaseSong.artist;
+    overlay.classList.add('visible');
+}
+
+if (omakaseButton) {
+    omakaseButton.addEventListener('click', pickOmakase);
+}
 
 
 // =========================

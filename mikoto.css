@@ -558,3 +558,125 @@ main {
         font-size: 12px;
     }
 }
+
+/* =========================================================
+   追加機能：おまかせ・リクエスト文コピー
+   ========================================================= */
+
+.song {
+    cursor: pointer;
+}
+
+.song:active {
+    background: rgba(255, 255, 255, 0.45);
+    border-radius: 8px;
+}
+
+#omakase-button {
+    height: 42px;
+    padding: 0 12px;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(255, 255, 255, 0.6);
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.65);
+    color: var(--theme-color, #222222);
+    font-size: 14px;
+    cursor: pointer;
+}
+
+#omakase-button:hover {
+    background: rgba(255, 255, 255, 0.85);
+}
+
+#toast {
+    position: fixed;
+    left: 50%;
+    bottom: 96px;
+    transform: translateX(-50%) translateY(8px);
+    background: rgba(30, 30, 30, 0.88);
+    color: #ffffff;
+    padding: 10px 18px;
+    border-radius: 9999px;
+    font-size: 14px;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+    z-index: 2000;
+}
+
+#toast.visible {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+}
+
+#omakase-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.45);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 2000;
+}
+
+#omakase-overlay.visible {
+    display: flex;
+}
+
+.omakase-card {
+    background: rgba(255, 255, 255, 0.97);
+    border-radius: 16px;
+    padding: 24px 20px;
+    width: 100%;
+    max-width: 420px;
+    text-align: center;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+}
+
+.omakase-label {
+    font-size: 13px;
+    color: #666666;
+    margin-bottom: 8px;
+}
+
+.omakase-title {
+    font-size: 22px;
+    font-weight: 700;
+    color: #222222;
+}
+
+.omakase-artist {
+    font-size: 15px;
+    color: #555555;
+    margin-top: 4px;
+}
+
+.omakase-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    margin-top: 18px;
+}
+
+.omakase-actions button {
+    height: 40px;
+    padding: 0 14px;
+    border-radius: 9999px;
+    border: 1px solid rgba(0, 0, 0, 0.15);
+    background: #ffffff;
+    color: #222222;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.omakase-actions button.primary {
+    background: var(--theme-color, #333333);
+    border-color: var(--theme-color, #333333);
+    color: #ffffff;
+}

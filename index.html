@@ -9,6 +9,13 @@
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
 
     <title>Song List</title>
+    <meta name="description" content="配信者が歌える曲の一覧ページです。曲名タップでリクエスト文をコピーできます。">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Song List">
+    <meta property="og:description" content="配信者が歌える曲の一覧ページです。">
+    <meta property="og:url" content="https://song-list-c8n.pages.dev/">
+    <meta property="og:image" content="https://song-list-c8n.pages.dev/apple-touch-icon.png">
+    <meta name="twitter:card" content="summary">
     
     <!-- 1. Google Fonts の読み込み（Noto Sans JP） -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -69,6 +76,7 @@
 		<!-- 常に最下部に表示される操作バー -->
 		<div id="control-area">
 			<button id="current-mode" type="button">フィルター ▾</button>
+			<button id="omakase-button" type="button">おまかせ</button>
 			<div class="search-box">
 				<input id="song-search" type="search" placeholder="曲名・アーティスト名で検索" autocomplete="off">
 				<button id="search-clear" type="button">クリア</button>
