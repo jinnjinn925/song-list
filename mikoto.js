@@ -349,6 +349,10 @@ function displaySongs(songs) {
             const newGroupSongs = document.createElement('div');
             newGroupSongs.className = 'artist-songs';
 
+            const innerSongs = document.createElement('div');
+            innerSongs.className = 'artist-songs-inner';
+            newGroupSongs.appendChild(innerSongs);
+
             if (shouldOpen) {
                 newGroupSongs.classList.remove('collapsed');
                 groupHeaderDiv.classList.remove('collapsed');
@@ -366,7 +370,7 @@ function displaySongs(songs) {
             list.appendChild(groupHeaderDiv);
             list.appendChild(newGroupSongs);
 
-            groupSongsContainer = newGroupSongs;
+            groupSongsContainer = innerSongs;
         }
 
         const songDiv = document.createElement('div');
@@ -381,6 +385,9 @@ function displaySongs(songs) {
         titleDiv.textContent = sortOrder === 'title'
             ? `${song.title} (${song.artist})`
             : song.title;
+        if (newSongIds.has(song.id)) {
+            titleDiv.appendChild(makeTag('NEW', 'song-tag tag-new'));
+        }
         if (song.complete) {
             titleDiv.appendChild(makeTag('フル', 'song-tag tag-full'));
         }
@@ -882,6 +889,13 @@ function applyData(streamer, songs) {
     const ogDescription = document.querySelector('meta[property="og:description"]');
     if (ogDescription) ogDescription.setAttribute('content', `${streamer.name}さんが歌える曲の一覧です（全${songs.length}曲）。`);
 
+    // 最近追加された曲（登録IDの大きい順に最大3曲）をNEW表示にする
+    newSongIds = new Set(
+        songs.length >= 8
+            ? [...songs].sort((a, b) => b.id - a.id).slice(0, 3).map(song => song.id)
+            : []
+    );
+
     data = songs;
 
     buildNavMenu();
@@ -895,6 +909,25 @@ function applyData(streamer, songs) {
 // =========================
 
 const omakaseButton = document.getElementById('omakase-button');
+
+let newSongIds = new Set();
+
+const shareButton = document.getElementById('share-button');
+
+if (shareButton) {
+    shareButton.addEventListener('click', async () => {
+        if (navigator.share) {
+            try {
+                await navigator.share({ title: document.title, url: location.href });
+            } catch (e) {
+                // 共有をキャンセルした場合は何もしない
+            }
+        } else {
+            const ok = await copyText(location.href);
+            showToast(ok ? 'リンクをコピーしました' : 'コピーできませんでした');
+        }
+    });
+}
 
 function makeTag(text, className) {
     const tag = document.createElement('span');
