@@ -574,21 +574,25 @@ main {
 
 #omakase-button {
     height: 42px;
-    padding: 0 12px;
+    padding: 0 6px;
     flex-shrink: 0;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border: 1px solid rgba(255, 255, 255, 0.6);
-    border-radius: 9999px;
-    background: rgba(255, 255, 255, 0.65);
+    border: none;
+    background: transparent;
     color: var(--theme-color, #222222);
-    font-size: 14px;
+    opacity: 0.7;
+    font-size: 13px;
+    white-space: nowrap;
     cursor: pointer;
 }
 
 #omakase-button:hover {
-    background: rgba(255, 255, 255, 0.85);
+    background: transparent;
+    opacity: 1;
+}
+
+.song.omakase-highlight {
+    background: rgba(255, 213, 79, 0.55);
+    border-radius: 8px;
 }
 
 #toast {

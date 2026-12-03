@@ -356,6 +356,7 @@ function displaySongs(songs) {
         const songDiv = document.createElement('div');
         songDiv.className = 'song';
         songDiv.title = 'タップでリクエスト文をコピー';
+        songDiv._song = song;
         songDiv.addEventListener('click', () => {
             copyRequestText(song);
         });
@@ -924,11 +925,35 @@ function showToast(message) {
     }, 2000);
 }
 
+// 選ばれた曲までスクロールして、少し光らせて場所を示す
+function revealOmakaseSong() {
+    if (!omakaseSong) return;
+    document.querySelectorAll('.song.omakase-highlight').forEach(div => {
+        div.classList.remove('omakase-highlight');
+    });
+    const divs = document.querySelectorAll('.artist-songs:not(.collapsed) .song');
+    for (const div of divs) {
+        if (div._song === omakaseSong) {
+            div.scrollIntoView({ block: 'center', behavior: 'smooth' });
+            div.classList.add('omakase-highlight');
+            setTimeout(() => div.classList.remove('omakase-highlight'), 3000);
+            break;
+        }
+    }
+}
+
 let omakaseSong = null;
 
 function pickOmakase() {
     if (!data || data.length === 0) return;
-    omakaseSong = data[Math.floor(Math.random() * data.length)];
+
+    // 今開いているアコーディオンの中から選ぶ（全部閉じていたら全体から選ぶ）
+    let pool = [];
+    document.querySelectorAll('.artist-songs:not(.collapsed) .song').forEach(div => {
+        if (div._song) pool.push(div._song);
+    });
+    if (pool.length === 0) pool = data;
+    omakaseSong = pool[Math.floor(Math.random() * pool.length)];
 
     let overlay = document.getElementById('omakase-overlay');
     if (!overlay) {
@@ -947,12 +972,14 @@ function pickOmakase() {
             </div>
         `;
         document.body.appendChild(overlay);
-        overlay.addEventListener('click', (e) => {
-            if (e.target === overlay) overlay.classList.remove('visible');
-        });
-        overlay.querySelector('#omakase-close').addEventListener('click', () => {
+        const closeOmakase = () => {
             overlay.classList.remove('visible');
+            revealOmakaseSong();
+        };
+        overlay.addEventListener('click', (e) => {
+            if (e.target === overlay) closeOmakase();
         });
+        overlay.querySelector('#omakase-close').addEventListener('click', closeOmakase);
         overlay.querySelector('#omakase-again').addEventListener('click', pickOmakase);
         overlay.querySelector('#omakase-copy').addEventListener('click', () => {
             if (omakaseSong) copyRequestText(omakaseSong);
