@@ -5,10 +5,23 @@
 const supabaseUrl = 'https://dgssybbbgnnygmccjltn.supabase.co';
 const supabaseKey = 'sb_publishable_JNz1mi6gysaFjOa0A4I5ow_iDe3PQbd';
 
-const supabaseClient = window.supabase.createClient(
-    supabaseUrl,
-    supabaseKey
-);
+// Supabase REST APIへの直接リクエスト（公式ライブラリは使わない）
+async function supabaseFetch(path) {
+    try {
+        const response = await fetch(`${supabaseUrl}/rest/v1/${path}`, {
+            headers: {
+                'apikey': supabaseKey,
+                'Authorization': `Bearer ${supabaseKey}`
+            }
+        });
+        if (!response.ok) {
+            return { data: null, error: new Error(`HTTP ${response.status}`) };
+        }
+        return { data: await response.json(), error: null };
+    } catch (e) {
+        return { data: null, error: e };
+    }
+}
 
 
 // =========================
@@ -657,6 +670,40 @@ async function queryWithRetry(buildQuery) {
     return { data, error };
 }
 
+// =========================
+// 前回データのコピー（端末内への保存）
+// =========================
+
+const CACHE_PREFIX = 'songlist-cache-v1:';
+
+function readCache(urlId) {
+    try {
+        const raw = localStorage.getItem(CACHE_PREFIX + urlId);
+        return raw ? JSON.parse(raw) : null;
+    } catch (e) {
+        return null;
+    }
+}
+
+function writeCache(urlId, streamer, songs) {
+    try {
+        localStorage.setItem(
+            CACHE_PREFIX + urlId,
+            JSON.stringify({ streamer: streamer, songs: songs })
+        );
+    } catch (e) {
+        // 保存できなくても表示には影響させない
+    }
+}
+
+function clearCache(urlId) {
+    try {
+        localStorage.removeItem(CACHE_PREFIX + urlId);
+    } catch (e) {
+        // 何もしない
+    }
+}
+
 async function loadSongs() {
     const params = new URLSearchParams(window.location.search);
     let urlId = params.get('streamer');
@@ -678,32 +725,59 @@ async function loadSongs() {
         return;
     }
 
-    // .eq() から .ilike() に変更（大文字小文字・表記揺れを許容して取得）
-    const { data: streamerData, error: streamerError } = await queryWithRetry(() =>
-        supabaseClient
-            .from('streamers')
-            .select('*')
-            .ilike('url_id', urlId)
-    );
+    // 前回のコピーがあれば、先にそれを表示する（裏で最新データを取り直す）
+    const cached = readCache(urlId);
+    if (cached) {
+        applyData(cached.streamer, cached.songs);
+    }
 
-    // 通信エラーの場合は「見つからない」とは表示しない
+    // 配信者と曲一覧を1回の問い合わせでまとめて取得する
+    const query = 'streamers?select=*,' +
+        'streamer_songs(id,complete,confident,song:songs(id,title,title_initial,artist:artists(id,name,artist_initial)))' +
+        '&url_id=ilike.' + encodeURIComponent(urlId);
+    const { data: streamerData, error: streamerError } = await queryWithRetry(() => supabaseFetch(query));
+
+    // 通信エラーの場合：コピーを表示できていればそのまま使い続ける
     if (streamerError) {
-        showLoadError('読み込みに失敗しました。通信環境の良いところで、もう一度お試しください。');
+        if (!cached) {
+            showLoadError('読み込みに失敗しました。通信環境の良いところで、もう一度お試しください。');
+        }
         return;
     }
 
-    // ilike の場合は配列で返ってくるため、最初の1件を取得
     const streamer = streamerData && streamerData.length > 0 ? streamerData[0] : null;
 
     if (!streamer) {
+        clearCache(urlId);
         list.textContent = 'ストリーマーが見つかりません';
         return;
     }
 
-    streamerName.textContent = streamer.name;
-    
-    /* 以下、既存の処理... */
+    const songs = (streamer.streamer_songs || [])
+        .filter(row => row.song && row.song.artist)
+        .map(row => {
+            return {
+                id: row.song.id,
+                title: row.song.title,
+                title_initial: row.song.title_initial,
+                artist: row.song.artist.name,
+                artist_initial: row.song.artist.artist_initial,
+                complete: row.complete,
+                confident: row.confident
+            };
+        });
 
+    // コピー保存用に、埋め込み済みの曲データを除いた配信者情報だけを残す
+    const streamerOnly = { ...streamer };
+    delete streamerOnly.streamer_songs;
+
+    applyData(streamerOnly, songs);
+    writeCache(urlId, streamerOnly, songs);
+}
+
+
+// 配信者のデザイン（名前・背景・フォント・色・お気に入り）を画面へ反映する
+function applyStreamerDesign(streamer) {
     streamerName.textContent = streamer.name;
 
     if (streamer.background_image) {
@@ -768,50 +842,19 @@ async function loadSongs() {
     }
 
     displayFavoriteArtists(streamer.favorite_artists || []);
+}
 
-    const { data: streamerSongs, error: songsError } = await queryWithRetry(() => supabaseClient
-        .from('streamer_songs')
-        .select(`
-            id,
-            complete,
-            confident,
-            song:songs(
-                id,
-                title,
-                title_initial,
-                artist:artists(
-                    id,
-                    name,
-                    artist_initial
-                )
-            )
-        `)
-        .eq('streamer_id', streamer.id));
 
-    if (songsError) {
-        showLoadError('曲の読み込みに失敗しました。通信環境の良いところで、もう一度お試しください。');
-        return;
-    }
-
-    const songs = streamerSongs
-        .filter(row => row.song && row.song.artist)
-        .map(row => {
-            return {
-                id: row.song.id,
-                title: row.song.title,
-                title_initial: row.song.title_initial,
-                artist: row.song.artist.name,
-                artist_initial: row.song.artist.artist_initial,
-                complete: row.complete,
-                confident: row.confident
-            };
-        });
+// 配信者情報と曲一覧をまとめて画面へ反映する
+function applyData(streamer, songs) {
+    applyStreamerDesign(streamer);
 
     data = songs;
 
     buildNavMenu();
     render();
 }
+
 
 
 // =========================
