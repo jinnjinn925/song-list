@@ -420,14 +420,16 @@ function updateSongCount() {
     ).length;
 
     if (searchQuery) {
-        songCount.textContent = `「${searchQuery}」を含む ${visible}曲 / ${total}曲`;
+        const filtered = getVisibleSongs(data).length;
+        songCount.textContent = `「${searchQuery}」を含む ${visible}曲 / ${filtered}曲`;
     } else if (
         currentRow !== null ||
         isConfidentFilter ||
         isArtistFilter ||
         statusFilter !== 'all'
     ) {
-        songCount.textContent = `${visible}曲 / ${total}曲`;
+        const filtered = getVisibleSongs(data).length;
+        songCount.textContent = `${visible}曲 / ${filtered}曲`;
     } else if (visible === total) {
         songCount.textContent = `曲数：${total}曲`;
     } else {
