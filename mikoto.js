@@ -624,6 +624,39 @@ function buildNavMenu() {
 // 曲を読み込む
 // =========================
 
+// 読み込み失敗時の表示（再読み込みボタン付き）
+// 通信エラーと「存在しない」を区別するために使う
+function showLoadError(message) {
+    list.textContent = '';
+    const text = document.createElement('p');
+    text.textContent = message;
+    const retryButton = document.createElement('button');
+    retryButton.textContent = '再読み込み';
+    retryButton.addEventListener('click', () => {
+        list.textContent = '読み込み中...';
+        loadSongs();
+    });
+    list.appendChild(text);
+    list.appendChild(retryButton);
+}
+
+// Supabaseへの問い合わせを、通信エラー時に最大3回まで再試行する
+async function queryWithRetry(buildQuery) {
+    let data = null;
+    let error = null;
+    for (let attempt = 0; attempt < 3; attempt++) {
+        if (attempt > 0) {
+            await new Promise(resolve => setTimeout(resolve, 1500));
+        }
+        const result = await buildQuery();
+        data = result.data;
+        error = result.error;
+        if (!error) break;
+        console.error(`Fetch error (attempt ${attempt + 1}):`, error);
+    }
+    return { data, error };
+}
+
 async function loadSongs() {
     const params = new URLSearchParams(window.location.search);
     let urlId = params.get('streamer');
@@ -646,16 +679,23 @@ async function loadSongs() {
     }
 
     // .eq() から .ilike() に変更（大文字小文字・表記揺れを許容して取得）
-    const { data: streamerData, error: streamerError } = await supabaseClient
-        .from('streamers')
-        .select('*')
-        .ilike('url_id', urlId);
+    const { data: streamerData, error: streamerError } = await queryWithRetry(() =>
+        supabaseClient
+            .from('streamers')
+            .select('*')
+            .ilike('url_id', urlId)
+    );
+
+    // 通信エラーの場合は「見つからない」とは表示しない
+    if (streamerError) {
+        showLoadError('読み込みに失敗しました。通信環境の良いところで、もう一度お試しください。');
+        return;
+    }
 
     // ilike の場合は配列で返ってくるため、最初の1件を取得
     const streamer = streamerData && streamerData.length > 0 ? streamerData[0] : null;
 
-    if (streamerError || !streamer) {
-        console.error('Streamer fetch error:', streamerError);
+    if (!streamer) {
         list.textContent = 'ストリーマーが見つかりません';
         return;
     }
@@ -729,7 +769,7 @@ async function loadSongs() {
 
     displayFavoriteArtists(streamer.favorite_artists || []);
 
-    const { data: streamerSongs, error: songsError } = await supabaseClient
+    const { data: streamerSongs, error: songsError } = await queryWithRetry(() => supabaseClient
         .from('streamer_songs')
         .select(`
             id,
@@ -746,11 +786,10 @@ async function loadSongs() {
                 )
             )
         `)
-        .eq('streamer_id', streamer.id);
+        .eq('streamer_id', streamer.id));
 
     if (songsError) {
-        console.error(songsError);
-        list.textContent = '曲の読み込みに失敗しました';
+        showLoadError('曲の読み込みに失敗しました。通信環境の良いところで、もう一度お試しください。');
         return;
     }
 
