@@ -397,6 +397,9 @@ function displaySongs(songs) {
         if (song.confident) {
             titleDiv.appendChild(makeTag('自信曲', 'song-tag tag-confident'));
         }
+        if (song.complete === false) {
+            titleDiv.appendChild(makeTag('練習中', 'song-tag tag-practice'));
+        }
 
         songDiv.appendChild(titleDiv);
         groupSongsContainer.appendChild(songDiv);
