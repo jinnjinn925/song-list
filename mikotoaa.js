@@ -422,16 +422,20 @@ function updateSongCount() {
     ).length;
 
     if (searchQuery) {
-        songCount.textContent = `「${searchQuery}」を含む ${visible}曲 / ${total}曲`;
+        const filtered = getVisibleSongs(data).length;
+        songCount.textContent = `「${searchQuery}」を含む ${visible}曲 / ${filtered}曲`;
     } else if (
         currentRow !== null ||
         isConfidentFilter ||
         isArtistFilter ||
         statusFilter !== 'all'
     ) {
-        songCount.textContent = `${visible}曲 / ${total}曲`;
+        const filtered = getVisibleSongs(data).length;
+        songCount.textContent = `${visible}曲 / ${filtered}曲`;
+    } else if (visible === total) {
+        songCount.textContent = `曲数：${total}曲`;
     } else {
-        songCount.textContent = `曲数：${visible}曲`;
+        songCount.textContent = `全${total}曲（表示中${visible}曲）`;
     }
 }
 
@@ -946,19 +950,140 @@ let newSongIds = new Set();
 
 const shareButton = document.getElementById('share-button');
 
-if (shareButton) {
-    shareButton.addEventListener('click', async () => {
-        if (navigator.share) {
+let qrLibPromise = null;
+
+function loadQrLib() {
+    if (window.qrcode) return Promise.resolve();
+    if (!qrLibPromise) {
+        qrLibPromise = new Promise((resolve, reject) => {
+            const script = document.createElement('script');
+            script.src = 'qrcode.min.js';
+            script.onload = resolve;
+            script.onerror = reject;
+            document.head.appendChild(script);
+        });
+    }
+    return qrLibPromise;
+}
+
+function openShareCard() {
+    let overlay = document.getElementById('share-overlay');
+    if (!overlay) {
+        overlay = document.createElement('div');
+        overlay.id = 'share-overlay';
+        overlay.innerHTML = `
+            <div class="share-card">
+                <div class="share-title"></div>
+                <div class="share-qr"></div>
+                <div class="share-url"></div>
+                <div class="share-actions">
+                    <button type="button" class="share-do primary">共有する</button>
+                    <button type="button" class="share-save">画像で保存</button>
+                    <button type="button" class="share-copy">URLをコピー</button>
+                    <button type="button" class="share-close">閉じる</button>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(overlay);
+        overlay.addEventListener('click', (e) => {
+            if (e.target === overlay) overlay.classList.remove('visible');
+        });
+        overlay.querySelector('.share-close').addEventListener('click', () => {
+            overlay.classList.remove('visible');
+        });
+        overlay.querySelector('.share-save').addEventListener('click', async () => {
             try {
-                await navigator.share({ title: document.title, url: location.href });
+                await loadQrLib();
+                const url = location.href;
+                const qr = qrcode(0, 'M');
+                qr.addData(url);
+                qr.make();
+                const count = qr.getModuleCount();
+                const cell = 14;
+                const quiet = 4;
+                const qrSize = (count + quiet * 2) * cell;
+                const W = Math.max(qrSize + 80, 560);
+                const H = qrSize + 176;
+                const canvas = document.createElement('canvas');
+                canvas.width = W;
+                canvas.height = H;
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, W, H);
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#222222';
+                ctx.font = '700 30px sans-serif';
+                ctx.fillText(document.title, W / 2, 54);
+                const ox = (W - qrSize) / 2;
+                const oy = 78;
+                ctx.fillStyle = '#000000';
+                for (let r = 0; r < count; r++) {
+                    for (let c = 0; c < count; c++) {
+                        if (qr.isDark(r, c)) {
+                            ctx.fillRect(ox + (c + quiet) * cell, oy + (r + quiet) * cell, cell, cell);
+                        }
+                    }
+                }
+                ctx.fillStyle = '#666666';
+                ctx.font = '20px sans-serif';
+                ctx.fillText(url, W / 2, oy + qrSize + 46);
+                canvas.toBlob((blob) => {
+                    if (!blob) {
+                        showToast('保存できませんでした');
+                        return;
+                    }
+                    const a = document.createElement('a');
+                    a.href = URL.createObjectURL(blob);
+                    a.download = 'song-list-qr.png';
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+                    showToast('QRコードの画像を保存しました');
+                }, 'image/png');
             } catch (e) {
-                // 共有をキャンセルした場合は何もしない
+                showToast('保存できませんでした');
             }
-        } else {
+        });
+        overlay.querySelector('.share-copy').addEventListener('click', async () => {
             const ok = await copyText(location.href);
             showToast(ok ? 'リンクをコピーしました' : 'コピーできませんでした');
+        });
+        const doButton = overlay.querySelector('.share-do');
+        if (navigator.share) {
+            doButton.addEventListener('click', async () => {
+                try {
+                    await navigator.share({ title: document.title, url: location.href });
+                } catch (e) {
+                    // 共有をキャンセルした場合は何もしない
+                }
+            });
+        } else {
+            doButton.style.display = 'none';
         }
+    }
+
+    overlay.querySelector('.share-title').textContent = document.title;
+    overlay.querySelector('.share-url').textContent = location.href;
+    const qrBox = overlay.querySelector('.share-qr');
+    qrBox.innerHTML = '';
+    loadQrLib().then(() => {
+        try {
+            const qr = qrcode(0, 'M');
+            qr.addData(location.href);
+            qr.make();
+            qrBox.innerHTML = qr.createSvgTag(4, 4);
+        } catch (e) {
+            qrBox.innerHTML = '';
+        }
+    }).catch(() => {
+        qrBox.innerHTML = '';
     });
+    overlay.classList.add('visible');
+}
+
+if (shareButton) {
+    shareButton.addEventListener('click', openShareCard);
 }
 
 function makeTag(text, className) {
@@ -1092,6 +1217,7 @@ function pickOmakase() {
     overlay.querySelector('.omakase-artist').textContent = omakaseSong.artist;
     overlay.classList.add('visible');
 }
+
 
 if (omakaseButton) {
     omakaseButton.addEventListener('click', pickOmakase);

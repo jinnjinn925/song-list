@@ -920,3 +920,89 @@ body.light-theme .omakase-actions button.primary {
 html {
     scrollbar-gutter: stable;
 }
+
+
+
+/* =========================================================
+   共有カード（QRコード）
+   ========================================================= */
+
+#share-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.45);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 2000;
+}
+
+#share-overlay.visible {
+    display: flex;
+}
+
+.share-card {
+    background: rgba(255, 255, 255, 0.97);
+    border-radius: 16px;
+    padding: 24px 20px;
+    width: 100%;
+    max-width: 420px;
+    text-align: center;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+}
+
+.share-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: #222222;
+    margin-bottom: 14px;
+}
+
+.share-qr {
+    display: inline-block;
+    background: #ffffff;
+    padding: 10px;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    border-radius: 12px;
+    min-width: 120px;
+    min-height: 120px;
+}
+
+.share-qr svg {
+    width: 180px;
+    height: 180px;
+    display: block;
+}
+
+.share-url {
+    font-size: 11px;
+    color: #888888;
+    word-break: break-all;
+    margin: 12px 0 4px;
+}
+
+.share-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    margin-top: 14px;
+}
+
+.share-actions button {
+    height: 40px;
+    padding: 0 14px;
+    border-radius: 9999px;
+    border: 1px solid rgba(0, 0, 0, 0.15);
+    background: #ffffff;
+    color: #222222;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.share-actions button.primary {
+    background: var(--theme-color, #333333);
+    border-color: var(--theme-color, #333333);
+    color: #ffffff;
+}
