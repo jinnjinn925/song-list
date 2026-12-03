@@ -868,6 +868,7 @@ main {
 
 body.light-text #song-list {
     background: rgba(25, 25, 25, 0.35);
+    border-color: rgba(255, 255, 255, 0.15);
 }
 
 body.light-text .artist {
