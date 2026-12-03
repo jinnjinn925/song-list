@@ -724,3 +724,57 @@ main {
     border-color: var(--theme-color, #333333);
     color: #ffffff;
 }
+
+
+/* =========================================================
+   デザイン改善：読みやすさ・一覧性
+   ========================================================= */
+
+/* パネルの白を濃くして、背景写真に文字が負けないようにする */
+#song-list {
+    background: rgba(255, 255, 255, 0.55);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+}
+
+/* 曲の行：余白を広げ、区切り線で視線を案内する */
+.song {
+    padding: 12px 8px;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+.artist-songs .song:last-child {
+    border-bottom: none;
+}
+
+/* アーティスト名の横の曲数 */
+.artist-count {
+    margin-right: auto;
+    margin-left: 2px;
+    font-size: 13px;
+    font-weight: 400;
+    color: #666666;
+}
+
+/* フル／自信曲タグ */
+.song-tag {
+    display: inline-block;
+    margin-left: 8px;
+    padding: 2px 8px;
+    border-radius: 9999px;
+    font-size: 11px;
+    font-weight: 600;
+    vertical-align: 2px;
+    white-space: nowrap;
+}
+
+.tag-full {
+    background: var(--theme-color, #333333);
+    color: #ffffff;
+}
+
+.tag-confident {
+    background: rgba(255, 213, 79, 0.25);
+    border: 1px solid rgba(217, 164, 0, 0.55);
+    color: #8a6d00;
+}

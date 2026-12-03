@@ -318,6 +318,14 @@ function displaySongs(songs) {
         statusFilter === 'all'
     );
 
+    const groupCounts = {};
+    songs.forEach(song => {
+        const key = sortOrder === 'artist'
+            ? song.artist
+            : (getRow(song.title_initial) ? getRow(song.title_initial) + '行' : 'その他');
+        groupCounts[key] = (groupCounts[key] || 0) + 1;
+    });
+
     songs.forEach(song => {
         const groupKey = sortOrder === 'artist' 
             ? song.artist 
@@ -327,8 +335,16 @@ function displaySongs(songs) {
             currentGroup = groupKey;
 
             const groupHeaderDiv = document.createElement('div');
-            groupHeaderDiv.textContent = groupKey;
             groupHeaderDiv.className = 'artist';
+
+            const nameSpan = document.createElement('span');
+            nameSpan.textContent = groupKey;
+            groupHeaderDiv.appendChild(nameSpan);
+
+            const countSpan = document.createElement('span');
+            countSpan.className = 'artist-count';
+            countSpan.textContent = `（${groupCounts[groupKey]}）`;
+            groupHeaderDiv.appendChild(countSpan);
 
             const newGroupSongs = document.createElement('div');
             newGroupSongs.className = 'artist-songs';
@@ -362,10 +378,14 @@ function displaySongs(songs) {
         });
 
         const titleDiv = document.createElement('div');
-        if (sortOrder === 'title') {
-            titleDiv.textContent = `${song.title} (${song.artist})${song.complete ? ' *' : ''}`;
-        } else {
-            titleDiv.textContent = song.title + (song.complete ? ' *' : '');
+        titleDiv.textContent = sortOrder === 'title'
+            ? `${song.title} (${song.artist})`
+            : song.title;
+        if (song.complete) {
+            titleDiv.appendChild(makeTag('フル', 'song-tag tag-full'));
+        }
+        if (song.confident) {
+            titleDiv.appendChild(makeTag('自信曲', 'song-tag tag-confident'));
         }
 
         songDiv.appendChild(titleDiv);
@@ -875,6 +895,13 @@ function applyData(streamer, songs) {
 // =========================
 
 const omakaseButton = document.getElementById('omakase-button');
+
+function makeTag(text, className) {
+    const tag = document.createElement('span');
+    tag.className = className;
+    tag.textContent = text;
+    return tag;
+}
 
 function requestText(song) {
     return `「${song.title}」（${song.artist}）`;
