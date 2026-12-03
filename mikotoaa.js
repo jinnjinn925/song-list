@@ -380,15 +380,8 @@ function displaySongs(songs) {
         songDiv.className = 'song';
         songDiv.title = 'タップで曲名をコピー';
         songDiv._song = song;
-        if (setlistSelected.has(song.id)) {
-            songDiv.classList.add('setlist-selected');
-        }
         songDiv.addEventListener('click', () => {
-            if (setlistMode) {
-                toggleSetlistSong(song, songDiv);
-            } else {
-                copyRequestText(song);
-            }
+            copyRequestText(song);
         });
 
         const titleDiv = document.createElement('div');
@@ -957,19 +950,85 @@ let newSongIds = new Set();
 
 const shareButton = document.getElementById('share-button');
 
-if (shareButton) {
-    shareButton.addEventListener('click', async () => {
-        if (navigator.share) {
-            try {
-                await navigator.share({ title: document.title, url: location.href });
-            } catch (e) {
-                // 共有をキャンセルした場合は何もしない
-            }
-        } else {
+let qrLibPromise = null;
+
+function loadQrLib() {
+    if (window.qrcode) return Promise.resolve();
+    if (!qrLibPromise) {
+        qrLibPromise = new Promise((resolve, reject) => {
+            const script = document.createElement('script');
+            script.src = 'qrcode.min.js';
+            script.onload = resolve;
+            script.onerror = reject;
+            document.head.appendChild(script);
+        });
+    }
+    return qrLibPromise;
+}
+
+function openShareCard() {
+    let overlay = document.getElementById('share-overlay');
+    if (!overlay) {
+        overlay = document.createElement('div');
+        overlay.id = 'share-overlay';
+        overlay.innerHTML = `
+            <div class="share-card">
+                <div class="share-title"></div>
+                <div class="share-qr"></div>
+                <div class="share-url"></div>
+                <div class="share-actions">
+                    <button type="button" class="share-do primary">共有する</button>
+                    <button type="button" class="share-copy">URLをコピー</button>
+                    <button type="button" class="share-close">閉じる</button>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(overlay);
+        overlay.addEventListener('click', (e) => {
+            if (e.target === overlay) overlay.classList.remove('visible');
+        });
+        overlay.querySelector('.share-close').addEventListener('click', () => {
+            overlay.classList.remove('visible');
+        });
+        overlay.querySelector('.share-copy').addEventListener('click', async () => {
             const ok = await copyText(location.href);
             showToast(ok ? 'リンクをコピーしました' : 'コピーできませんでした');
+        });
+        const doButton = overlay.querySelector('.share-do');
+        if (navigator.share) {
+            doButton.addEventListener('click', async () => {
+                try {
+                    await navigator.share({ title: document.title, url: location.href });
+                } catch (e) {
+                    // 共有をキャンセルした場合は何もしない
+                }
+            });
+        } else {
+            doButton.style.display = 'none';
         }
+    }
+
+    overlay.querySelector('.share-title').textContent = document.title;
+    overlay.querySelector('.share-url').textContent = location.href;
+    const qrBox = overlay.querySelector('.share-qr');
+    qrBox.innerHTML = '';
+    loadQrLib().then(() => {
+        try {
+            const qr = qrcode(0, 'M');
+            qr.addData(location.href);
+            qr.make();
+            qrBox.innerHTML = qr.createSvgTag(4, 4);
+        } catch (e) {
+            qrBox.innerHTML = '';
+        }
+    }).catch(() => {
+        qrBox.innerHTML = '';
     });
+    overlay.classList.add('visible');
+}
+
+if (shareButton) {
+    shareButton.addEventListener('click', openShareCard);
 }
 
 function makeTag(text, className) {
@@ -1104,73 +1163,6 @@ function pickOmakase() {
     overlay.classList.add('visible');
 }
 
-
-// =========================
-// セットリストモード（複数曲を選んでまとめてコピー）
-// =========================
-
-let setlistMode = false;
-const setlistSelected = new Map();
-
-const setlistButton = document.getElementById('setlist-button');
-const setlistDock = document.getElementById('setlist-dock');
-const setlistCount = document.getElementById('setlist-count');
-
-function updateSetlistBar() {
-    const n = setlistSelected.size;
-    if (setlistCount) setlistCount.textContent = `${n}曲選択中`;
-    if (setlistButton) {
-        setlistButton.textContent = n > 0 ? `セットリスト（${n}）` : 'セットリスト';
-    }
-}
-
-function toggleSetlistSong(song, songDiv) {
-    if (setlistSelected.has(song.id)) {
-        setlistSelected.delete(song.id);
-        if (songDiv) songDiv.classList.remove('setlist-selected');
-    } else {
-        setlistSelected.set(song.id, song);
-        if (songDiv) songDiv.classList.add('setlist-selected');
-    }
-    updateSetlistBar();
-}
-
-if (setlistButton && setlistDock) {
-    setlistButton.addEventListener('click', () => {
-        setlistMode = !setlistMode;
-        setlistButton.classList.toggle('active', setlistMode);
-        setlistDock.classList.toggle('show', setlistMode);
-        if (setlistMode) {
-            showToast('セットリストモード：タップで曲を選べます');
-        }
-        updateSetlistBar();
-    });
-}
-
-const setlistCopyButton = document.getElementById('setlist-copy');
-if (setlistCopyButton) {
-    setlistCopyButton.addEventListener('click', () => {
-        if (setlistSelected.size === 0) {
-            showToast('曲が選ばれていません');
-            return;
-        }
-        const lines = Array.from(setlistSelected.values()).map(requestText).join('\n');
-        copyText(lines).then(ok => {
-            showToast(ok ? `${setlistSelected.size}曲をコピーしました` : 'コピーできませんでした');
-        });
-    });
-}
-
-const setlistClearButton = document.getElementById('setlist-clear');
-if (setlistClearButton) {
-    setlistClearButton.addEventListener('click', () => {
-        setlistSelected.clear();
-        document.querySelectorAll('.song.setlist-selected').forEach(div => {
-            div.classList.remove('setlist-selected');
-        });
-        updateSetlistBar();
-    });
-}
 
 if (omakaseButton) {
     omakaseButton.addEventListener('click', pickOmakase);
