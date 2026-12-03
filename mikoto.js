@@ -428,8 +428,10 @@ function updateSongCount() {
         statusFilter !== 'all'
     ) {
         songCount.textContent = `${visible}曲 / ${total}曲`;
+    } else if (visible === total) {
+        songCount.textContent = `曲数：${total}曲`;
     } else {
-        songCount.textContent = `曲数：${visible}曲`;
+        songCount.textContent = `全${total}曲（表示中${visible}曲）`;
     }
 }
 
