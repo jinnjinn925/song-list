@@ -1087,12 +1087,23 @@ html {
 }
 
 .share-brand {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
     margin-bottom: 4px;
 }
 
-.share-brand img {
-    height: 24px;
+.share-brand-icon {
+    height: 26px;
     width: auto;
+    display: block;
+}
+
+.share-brand-word {
+    height: 22px;
+    width: auto;
+    display: block;
 }
 
 .share-title {
