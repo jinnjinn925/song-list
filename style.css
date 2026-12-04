@@ -796,25 +796,25 @@ body.light-text .tag-confident {
 }
 
 .tag-practice {
-    background: rgba(90, 140, 200, 0.12);
+    background: rgba(90, 140, 200, 0.3);
     border: 1px solid rgba(70, 120, 180, 0.55);
     color: #33608f;
 }
 
 .tag-both {
-    background: rgba(90, 160, 120, 0.10);
+    background: rgba(90, 160, 120, 0.3);
     border: 1px solid rgba(60, 140, 95, 0.55);
     color: #2e7d52;
 }
 
 body.light-text .tag-both {
-    background: rgba(90, 160, 120, 0.16);
+    background: rgba(90, 160, 120, 0.28);
     border-color: rgba(140, 210, 170, 0.6);
     color: #a4dabb;
 }
 
 body.light-text .tag-practice {
-    background: rgba(90, 140, 200, 0.18);
+    background: rgba(90, 140, 200, 0.3);
     border-color: rgba(150, 190, 240, 0.6);
     color: #a9c8ec;
 }
