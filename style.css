@@ -1090,7 +1090,7 @@ html {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
+    gap: 4px;
     margin-bottom: 4px;
 }
 
@@ -1101,7 +1101,7 @@ html {
 }
 
 .share-brand-word {
-    height: 22px;
+    height: 26px;
     width: auto;
     display: block;
 }
