@@ -908,6 +908,11 @@ body.light-text .song {
 }
 
 /* フィルターまわり（検索バー・下部ボタン・フィルターパネル・50音パネル）も暗いガラスに合わせる */
+body.light-text .menu-panel {
+    background: rgba(25, 25, 25, 0.55);
+    border-top-color: rgba(255, 255, 255, 0.15);
+}
+
 body.light-text #song-search,
 body.light-text #search-clear,
 body.light-text #current-mode,
