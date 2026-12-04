@@ -1167,7 +1167,7 @@ html {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
+    gap: 2px;
     padding: 16px 0 6px;
     font-size: 12px;
     letter-spacing: 0.14em;
