@@ -907,6 +907,71 @@ body.light-text .song {
     border-bottom-color: rgba(255, 255, 255, 0.14);
 }
 
+/* フィルターまわり（検索バー・下部ボタン・フィルターパネル・50音パネル）も暗いガラスに合わせる */
+body.light-text #song-search,
+body.light-text #search-clear,
+body.light-text #current-mode,
+body.light-text #menu-button {
+    background: rgba(25, 25, 25, 0.35);
+    border-color: rgba(255, 255, 255, 0.25);
+    color: #eeeeee;
+}
+
+body.light-text #song-search::placeholder {
+    color: #aaaaaa;
+}
+
+body.light-text #song-search:focus {
+    background: rgba(25, 25, 25, 0.55);
+    border-color: rgba(255, 255, 255, 0.4);
+}
+
+body.light-text #current-mode:hover,
+body.light-text #menu-button:hover {
+    background: rgba(25, 25, 25, 0.55);
+}
+
+body.light-text #current-mode.filtering,
+body.light-text #current-mode.open {
+    background-color: var(--theme-color, #333333);
+    border-color: var(--theme-color, #333333);
+    color: #ffffff;
+}
+
+body.light-text #menu-button span {
+    background-color: #eeeeee;
+}
+
+body.light-text #mode-menu,
+body.light-text #artist-nav {
+    background: rgba(25, 25, 25, 0.45);
+    border-color: rgba(255, 255, 255, 0.15);
+}
+
+body.light-text .filter-label {
+    color: #d8d8d8;
+}
+
+body.light-text .filter-tabs {
+    background: rgba(255, 255, 255, 0.12);
+}
+
+body.light-text .tab-btn {
+    color: #e8e8e8;
+}
+
+body.light-text .chip-btn {
+    background: rgba(25, 25, 25, 0.35);
+    border-color: rgba(255, 255, 255, 0.2);
+    color: #e8e8e8;
+}
+
+body.light-text #artist-nav button {
+    background: rgba(25, 25, 25, 0.35);
+    border-color: rgba(255, 255, 255, 0.2);
+    color: #e8e8e8;
+}
+
 body.light-theme .tag-full {
     color: #222222;
 }
