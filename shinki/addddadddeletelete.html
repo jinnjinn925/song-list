@@ -24,8 +24,18 @@
 <body>
 
 <main class="add-main">
+
+    <header class="page-header">
+        <h1>レパートリー管理</h1>
+
+		<!-- ★移動ナビゲーションリンクを追加 -->
+        <div style="margin-top: 10px;">
+            <a href="#" class="nav-link-keep-params" data-target="custom/setting.html" style="text-decoration: underline; color: #007bff;">デザイン設定画面へ</a>
+        </div>
+
+    </header>
 	
-	<section id="management-key-section">
+	<section id="management-key-section" class="management-section">
     	<label for="management-key">
         	管理キー
     	</label>
@@ -100,13 +110,6 @@
 
 	</div>
 
-    <h2>レパートリー管理</h2>
-	
-	
-	<!-- ★移動ナビゲーションリンクを追加 -->
-    <div style="margin-bottom: 20px;">
-        <a href="#" class="nav-link-keep-params" data-target="custom/setting.html" style="text-decoration: underline; color: #007bff;">デザイン設定画面へ</a>
-    </div>
 	
 
     <input type="hidden" id="streamer-id">
@@ -116,7 +119,7 @@
          曲を追加
     ========================== -->
 
-    <section id="input-section">
+    <section id="input-section" class="management-section">
 
         <div class="section-header">
 
@@ -190,8 +193,7 @@
          読み確認
     ========================== -->
 
-    <section
-        id="preview-section"
+    <section id="preview-section" class="management-section"
         style="display:none;">
 
         <div class="section-header">
@@ -276,7 +278,7 @@
          登録済みの曲を削除
     ========================== -->
 
-    <section id="registered-section">
+    <section id="registered-section" class="management-section">
 
         <div class="section-header">
 
