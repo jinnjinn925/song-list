@@ -990,7 +990,7 @@ function openShareCard() {
         overlay.id = 'share-overlay';
         overlay.innerHTML = `
             <div class="share-card">
-                <div class="share-brand">ふわりすと</div>
+                <div class="share-brand"><img src="wordmark-pink.svg" alt="ふわりすと"></div>
                 <div class="share-title"></div>
                 <div class="share-qr"></div>
                 <div class="share-url"></div>
