@@ -1179,4 +1179,7 @@ body.light-text #brand-footer {
     left: 50%;
     width: 24%;
     transform: translate(-50%, -50%);
+    background: #ffffff;
+    padding: 5px;
+    border-radius: 24%;
 }

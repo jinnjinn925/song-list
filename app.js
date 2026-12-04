@@ -1046,6 +1046,17 @@ function openShareCard() {
                     const ls = Math.round(qrSize * 0.24);
                     const lx = ox + (qrSize - ls) / 2;
                     const ly = oy + (qrSize - ls) / 2;
+                    const pad = Math.round(ls * 0.07);
+                    const frameSize = ls + pad * 2;
+                    const frameRadius = Math.round(frameSize * 0.16);
+                    ctx.fillStyle = '#ffffff';
+                    if (ctx.roundRect) {
+                        ctx.beginPath();
+                        ctx.roundRect(lx - pad, ly - pad, frameSize, frameSize, frameRadius);
+                        ctx.fill();
+                    } else {
+                        ctx.fillRect(lx - pad, ly - pad, frameSize, frameSize);
+                    }
                     ctx.drawImage(qrLogoImg, lx, ly, ls, ls);
                 }
                 ctx.fillStyle = '#666666';
