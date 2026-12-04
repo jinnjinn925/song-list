@@ -15,7 +15,7 @@ html {
 
 body {
     margin: 0;
-    padding: 0 0 100px 0; /* 固定バーの高さに合わせて下部余白を最適化 */
+    padding: 0 0 70px 0; /* 固定バーの高さに合わせて下部余白を最適化 */
     background: #f8f8f8;
     color: var(--text-color, #222222);
     font-family: var(--dynamic-font, "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif);
@@ -533,7 +533,7 @@ main {
 
 @media (max-width: 400px) {
     body {
-        padding-bottom: 90px;
+        padding-bottom: 64px;
     }
 
     #page-header {
@@ -1156,7 +1156,7 @@ html {
     align-items: center;
     justify-content: center;
     gap: 6px;
-    padding: 18px 0 26px;
+    padding: 16px 0 6px;
     font-size: 12px;
     letter-spacing: 0.14em;
     color: rgba(0, 0, 0, 0.4);
