@@ -15,7 +15,7 @@ html {
 
 body {
     margin: 0;
-    padding: 0 0 100px 0; /* 固定バーの高さに合わせて下部余白を最適化 */
+    padding: 0 0 70px 0; /* 固定バーの高さに合わせて下部余白を最適化 */
     background: #f8f8f8;
     color: var(--text-color, #222222);
     font-family: var(--dynamic-font, "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif);
@@ -533,7 +533,7 @@ main {
 
 @media (max-width: 400px) {
     body {
-        padding-bottom: 90px;
+        padding-bottom: 64px;
     }
 
     #page-header {
@@ -796,25 +796,25 @@ body.light-text .tag-confident {
 }
 
 .tag-practice {
-    background: rgba(90, 140, 200, 0.12);
+    background: rgba(90, 140, 200, 0.3);
     border: 1px solid rgba(70, 120, 180, 0.55);
     color: #33608f;
 }
 
 .tag-both {
-    background: rgba(90, 160, 120, 0.10);
+    background: rgba(90, 160, 120, 0.3);
     border: 1px solid rgba(60, 140, 95, 0.55);
     color: #2e7d52;
 }
 
 body.light-text .tag-both {
-    background: rgba(90, 160, 120, 0.16);
+    background: rgba(90, 160, 120, 0.28);
     border-color: rgba(140, 210, 170, 0.6);
     color: #a4dabb;
 }
 
 body.light-text .tag-practice {
-    background: rgba(90, 140, 200, 0.18);
+    background: rgba(90, 140, 200, 0.3);
     border-color: rgba(150, 190, 240, 0.6);
     color: #a9c8ec;
 }
@@ -1086,6 +1086,14 @@ html {
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
 }
 
+.share-brand {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    color: #e02881;
+    margin-bottom: 4px;
+}
+
 .share-title {
     font-size: 16px;
     font-weight: 700;
@@ -1094,6 +1102,7 @@ html {
 }
 
 .share-qr {
+    position: relative;
     display: inline-block;
     background: #ffffff;
     padding: 10px;
@@ -1139,4 +1148,38 @@ html {
     background: var(--theme-color, #333333);
     border-color: var(--theme-color, #333333);
     color: #ffffff;
+}
+
+/* ブランドフッター（全ページ共通で最下部に表示） */
+#brand-footer {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 16px 0 6px;
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    color: rgba(0, 0, 0, 0.4);
+}
+
+#brand-footer img {
+    width: 18px;
+    height: 18px;
+    border-radius: 5px;
+}
+
+body.light-text #brand-footer {
+    color: rgba(255, 255, 255, 0.45);
+}
+
+/* 共有QRの中央ロゴ */
+.share-qr-logo {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 20%;
+    transform: translate(-50%, -50%);
+    background: #ffffff;
+    padding: 5px;
+    border-radius: 24%;
 }
