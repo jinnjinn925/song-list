@@ -983,7 +983,7 @@ function loadQrLib() {
 
 // QRの中央に重ねるブランドロゴ（先読みしておく）
 const qrLogoImg = new Image();
-qrLogoImg.src = 'og-image.png';
+qrLogoImg.src = 'apple-touch-icon.png';
 
 function openShareCard() {
     let overlay = document.getElementById('share-overlay');
@@ -1112,7 +1112,7 @@ function openShareCard() {
             qr.make();
             qrBox.innerHTML = qr.createSvgTag(4, 4);
             const logoImg = document.createElement('img');
-            logoImg.src = 'og-image.png';
+            logoImg.src = 'apple-touch-icon.png';
             logoImg.className = 'share-qr-logo';
             logoImg.alt = '';
             qrBox.appendChild(logoImg);
