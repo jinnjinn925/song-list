@@ -1045,7 +1045,7 @@ function openShareCard() {
                     }
                 }
                 if (qrLogoImg.complete && qrLogoImg.naturalWidth) {
-                    const ls = Math.round(qrSize * 0.24);
+                    const ls = Math.round(qrSize * 0.20);
                     const lx = ox + (qrSize - ls) / 2;
                     const ly = oy + (qrSize - ls) / 2;
                     const pad = Math.round(ls * 0.07);
