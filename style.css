@@ -1102,6 +1102,7 @@ html {
 }
 
 .share-qr {
+    position: relative;
     display: inline-block;
     background: #ffffff;
     padding: 10px;
@@ -1169,4 +1170,16 @@ html {
 
 body.light-text #brand-footer {
     color: rgba(255, 255, 255, 0.45);
+}
+
+/* 共有QRの中央ロゴ */
+.share-qr-logo {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 24%;
+    transform: translate(-50%, -50%);
+    background: #ffffff;
+    padding: 3px;
+    border-radius: 8px;
 }

@@ -979,6 +979,10 @@ function loadQrLib() {
     return qrLibPromise;
 }
 
+// QRの中央に重ねるブランドロゴ（先読みしておく）
+const qrLogoImg = new Image();
+qrLogoImg.src = 'og-image.png';
+
 function openShareCard() {
     let overlay = document.getElementById('share-overlay');
     if (!overlay) {
@@ -1009,7 +1013,7 @@ function openShareCard() {
             try {
                 await loadQrLib();
                 const url = location.href;
-                const qr = qrcode(0, 'M');
+                const qr = qrcode(0, 'H');
                 qr.addData(url);
                 qr.make();
                 const count = qr.getModuleCount();
@@ -1037,6 +1041,21 @@ function openShareCard() {
                             ctx.fillRect(ox + (c + quiet) * cell, oy + (r + quiet) * cell, cell, cell);
                         }
                     }
+                }
+                if (qrLogoImg.complete && qrLogoImg.naturalWidth) {
+                    const ls = Math.round(qrSize * 0.24);
+                    const lx = ox + (qrSize - ls) / 2;
+                    const ly = oy + (qrSize - ls) / 2;
+                    const pad = 10;
+                    ctx.fillStyle = '#ffffff';
+                    if (ctx.roundRect) {
+                        ctx.beginPath();
+                        ctx.roundRect(lx - pad, ly - pad, ls + pad * 2, ls + pad * 2, 16);
+                        ctx.fill();
+                    } else {
+                        ctx.fillRect(lx - pad, ly - pad, ls + pad * 2, ls + pad * 2);
+                    }
+                    ctx.drawImage(qrLogoImg, lx, ly, ls, ls);
                 }
                 ctx.fillStyle = '#666666';
                 ctx.font = '20px sans-serif';
@@ -1086,10 +1105,15 @@ function openShareCard() {
     qrBox.innerHTML = '';
     loadQrLib().then(() => {
         try {
-            const qr = qrcode(0, 'M');
+            const qr = qrcode(0, 'H');
             qr.addData(location.href);
             qr.make();
             qrBox.innerHTML = qr.createSvgTag(4, 4);
+            const logoImg = document.createElement('img');
+            logoImg.src = 'og-image.png';
+            logoImg.className = 'share-qr-logo';
+            logoImg.alt = '';
+            qrBox.appendChild(logoImg);
         } catch (e) {
             qrBox.innerHTML = '';
         }
