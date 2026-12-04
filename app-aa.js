@@ -841,10 +841,8 @@ function applyStreamerDesign(streamer) {
 
             const googleFontMap = {
                 'M PLUS Rounded 1c': 'family=M+PLUS+Rounded+1c:wght@400;700',
-                'Kiwi Maru': 'family=Kiwi+Maru:wght@400;500',
-                'Dela Gothic One': 'family=Dela+Gothic+One',
+                'Zen Maru Gothic': 'family=Zen+Maru+Gothic:wght@400;500;700',
                 'Shippori Mincho': 'family=ShipporiMincho:wght@400;700',
-                'Kaisei Tokumin': 'family=Kaisei+Tokumin:wght@400;700'
             };
 
             let importCss = '';
