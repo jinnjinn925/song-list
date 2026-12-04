@@ -24,8 +24,19 @@
 <body>
 
 <main class="add-main">
+
+    <header class="page-header">
+        <h1>レパートリー管理</h1>
+
+		<!-- ★移動ナビゲーションリンクを追加 -->
+        <div style="margin-top: 10px;">
+            <a href="#" class="nav-link-keep-params" data-target="custom/setting.html" style="text-decoration: underline; color: #007bff;">デザイン設定画面へ</a>
+            <br><a href="../index.html" id="back-to-list" style="text-decoration: underline; color: #007bff;">リストに戻る</a>
+        </div>
+
+    </header>
 	
-	<section id="management-key-section">
+	<section id="management-key-section" class="management-section">
     	<label for="management-key">
         	管理キー
     	</label>
@@ -36,6 +47,18 @@
         	placeholder="管理キーを入力"
         	autocomplete="off"
     	>
+
+    	<p class="remember-key-note">
+        	管理キーが正常に使えると、この端末のブラウザ内にだけ保存され、次回から自動で入力されます。
+    	</p>
+
+    	<button
+        	type="button"
+        	id="forget-key-btn"
+        	class="sub-button"
+    	>
+        	この端末に記憶したキーを消す
+    	</button>
 	</section>
 	
 	<div id="reset-key-area">
@@ -100,13 +123,6 @@
 
 	</div>
 
-    <h2>レパートリー管理</h2>
-	
-	
-	<!-- ★移動ナビゲーションリンクを追加 -->
-    <div style="margin-bottom: 20px;">
-        <a href="#" class="nav-link-keep-params" data-target="custom/setting.html" style="text-decoration: underline; color: #007bff;">デザイン設定画面へ</a>
-    </div>
 	
 
     <input type="hidden" id="streamer-id">
@@ -116,7 +132,7 @@
          曲を追加
     ========================== -->
 
-    <section id="input-section">
+    <section id="input-section" class="management-section">
 
         <div class="section-header">
 
@@ -190,8 +206,7 @@
          読み確認
     ========================== -->
 
-    <section
-        id="preview-section"
+    <section id="preview-section" class="management-section"
         style="display:none;">
 
         <div class="section-header">
@@ -276,7 +291,7 @@
          登録済みの曲を削除
     ========================== -->
 
-    <section id="registered-section">
+    <section id="registered-section" class="management-section">
 
         <div class="section-header">
 
@@ -368,6 +383,11 @@
 
     <div id="message"></div>
 
+	<div id="undo-insert-area" style="display:none;">
+		<button type="button" id="undo-insert-btn" class="sub-button">今の登録を取り消す</button>
+		<p class="undo-insert-note">※取り消せるのは、このページを開いている間だけです。</p>
+	</div>
+
 </main>
 	
 	
@@ -383,6 +403,10 @@
             <div class="db-search-inputs">
                 <input type="text" id="db-artist-search-input" placeholder="歌手名を入力 (例: Vaundy)" autocomplete="off">
                 <button type="button" id="db-search-execute-btn" class="main-button" style="margin: 0; width: auto; padding: 0 16px;">検索</button>
+            </div>
+            <div class="db-search-inputs" style="margin-top: 8px;">
+                <input type="text" id="db-title-search-input" placeholder="曲名を入力 (例: マリーゴールド)" autocomplete="off">
+                <button type="button" id="db-title-search-execute-btn" class="main-button" style="margin: 0; width: auto; padding: 0 16px;">検索</button>
             </div>
             
             <div class="db-search-options" style="margin-top: 10px; display: flex; align-items: center; gap: 12px; font-size: 13px;">
@@ -400,7 +424,7 @@
                         </tr>
                     </thead>
                     <tbody id="db-search-results-body">
-                        <tr><td colspan="2" style="text-align: center; color: #888;">歌手名を入力して検索してください。</td></tr>
+                        <tr><td colspan="2" style="text-align: center; color: #888;">歌手名または曲名を入力して検索してください。</td></tr>
                     </tbody>
                 </table>
             </div>

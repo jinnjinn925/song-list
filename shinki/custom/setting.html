@@ -12,7 +12,7 @@
   <!-- Google Fonts 読み込み -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Kaisei+Tokumin&family=Kiwi+Maru&family=M+PLUS+Rounded+1c:wght@400;700&family=Shippori+Mincho&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700&family=Shippori+Mincho&family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="../add.css">
 
@@ -75,6 +75,283 @@
       letter-spacing: 0.5px;
       text-transform: lowercase;
     }
+
+    /* =========================================
+       カラープリセット（3色まとめて設定）
+       ========================================= */
+    .preset-sets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .preset-set-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px 8px 10px;
+      border: 1px solid #ccc;
+      border-radius: 9999px;
+      background: #ffffff;
+      font-size: 14px;
+      color: #333;
+      cursor: pointer;
+      transition: background 0.1s ease, transform 0.1s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .preset-set-btn:hover {
+      background: #f5f5f5;
+    }
+
+    .preset-set-btn:active {
+      transform: scale(0.96);
+    }
+
+    .preset-dots {
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .preset-dots span {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 1px solid rgba(0, 0, 0, 0.18);
+      margin-left: -5px;
+      box-sizing: border-box;
+    }
+
+    .preset-dots span:first-child {
+      margin-left: 0;
+    }
+
+    /* =========================================
+       スマホ風プレビュー（公開ページの見た目を再現）
+       ========================================= */
+    .phone-preview {
+      --pv-theme: #333333;
+      --pv-title: #222222;
+      --pv-artist: #444444;
+      position: relative;
+      width: 100%;
+      max-width: 360px;
+      margin: 0 auto;
+      border: 1px solid #bbb;
+      border-radius: 28px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+      overflow: hidden;
+      background: #f8f8f8;
+      min-height: 460px;
+      box-sizing: border-box;
+    }
+
+    .pv-bg {
+      position: absolute;
+      inset: 0;
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+    }
+
+    .pv-content {
+      position: relative;
+      padding: 18px 14px;
+    }
+
+    .pv-header {
+      position: relative;
+      min-height: 118px;
+      padding-right: 88px;
+      box-sizing: border-box;
+    }
+
+    .pv-header h3 {
+      margin: 0 0 4px;
+      font-size: 21px;
+      font-weight: 700;
+      line-height: 1.35;
+      color: var(--pv-title);
+    }
+
+    .pv-count {
+      font-size: 13px;
+      color: #555;
+    }
+
+    .pv-header {
+      background: linear-gradient(to bottom, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0));
+    }
+
+    .phone-preview.pv-light-text .pv-header {
+      background: linear-gradient(to bottom, rgba(25, 25, 25, 0.5), rgba(25, 25, 25, 0));
+    }
+
+    .phone-preview.pv-light-text .pv-count {
+      color: #d8d8d8;
+    }
+
+    .phone-preview.pv-light-text .pv-hbtn {
+      background: rgba(25, 25, 25, 0.35);
+      border-color: rgba(255, 255, 255, 0.25);
+      color: var(--pv-artist, #eeeeee);
+    }
+
+    .pv-header-btns {
+      position: absolute;
+      top: 0;
+      right: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+    }
+
+    .pv-hbtn {
+      height: 30px;
+      padding: 0 10px;
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid rgba(255, 255, 255, 0.6);
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.65);
+      color: var(--pv-theme);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .pv-panel {
+      background: rgba(255, 255, 255, 0.55);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.5);
+      border-radius: 18px;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
+      padding: 8px 12px 10px;
+    }
+
+    .pv-artist-row {
+      display: flex;
+      align-items: center;
+      margin-top: 14px;
+      padding: 6px 4px 4px;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--pv-artist);
+      border-bottom: 2px solid var(--pv-theme);
+    }
+
+    .pv-artist-row:first-child {
+      margin-top: 2px;
+    }
+
+    .pv-artist-count {
+      font-size: 12px;
+      font-weight: 400;
+      color: #666666;
+      margin-left: 4px;
+      margin-right: auto;
+    }
+
+    .pv-artist-toggle {
+      font-size: 16px;
+      font-weight: 400;
+    }
+
+    .pv-song {
+      padding: 10px 4px;
+      font-size: 15px;
+      color: var(--pv-artist);
+      border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+    }
+
+    .pv-song:last-child {
+      border-bottom: none;
+    }
+
+    .pv-tag {
+      display: inline-block;
+      margin-left: 8px;
+      padding: 2px 8px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      vertical-align: 2px;
+      white-space: nowrap;
+    }
+
+    .pv-tag-full {
+      background: var(--pv-theme);
+      color: #ffffff;
+    }
+
+    .pv-tag-confident {
+      background: rgba(255, 213, 79, 0.25);
+      border: 1px solid rgba(217, 164, 0, 0.55);
+      color: #8a6d00;
+    }
+
+    .pv-tag-practice {
+      background: rgba(90, 140, 200, 0.12);
+      border: 1px solid rgba(70, 120, 180, 0.55);
+      color: #33608f;
+    }
+
+    .pv-tag-new {
+      background: #e5484d;
+      color: #ffffff;
+    }
+
+    /* 明るい文字色のとき（公開ページの light-text / light-theme 相当） */
+    .phone-preview.pv-light-text .pv-panel {
+      background: rgba(25, 25, 25, 0.35);
+      border-color: rgba(255, 255, 255, 0.15);
+    }
+
+    .phone-preview.pv-light-text .pv-artist-row {
+      background: rgba(25, 25, 25, 0.5);
+      border-radius: 8px;
+      padding-left: 8px;
+      padding-right: 8px;
+    }
+
+    .phone-preview.pv-light-text .pv-artist-count {
+      color: #d8d8d8;
+    }
+
+    .phone-preview.pv-light-text .pv-song {
+      border-bottom-color: rgba(255, 255, 255, 0.14);
+    }
+
+    .phone-preview.pv-light-text .pv-tag-practice {
+      background: rgba(90, 140, 200, 0.18);
+      border-color: rgba(150, 190, 240, 0.6);
+      color: #a9c8ec;
+    }
+
+    .phone-preview.pv-light-theme .pv-tag-full {
+      color: #222222;
+    }
+
+    .phone-preview.pv-light-theme .pv-hbtn-omakase {
+      color: #222222;
+    }
+
+    /* =========================================
+       読みにくさ警告
+       ========================================= */
+    .contrast-warning {
+      max-width: 360px;
+      margin: 10px auto 0;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: #fff3cd;
+      border: 1px solid #ffecb5;
+      color: #664d03;
+      font-size: 13px;
+      line-height: 1.6;
+      box-sizing: border-box;
+    }
   </style>
 
   <!-- Supabase & メインスクリプト -->
@@ -85,18 +362,22 @@
 
 <main class="add-main" style="max-width: 600px; margin: 0 auto; padding: 20px;">
   <h2>配信者デザイン設定</h2>
-	
-	
+
+
 	<!-- ★移動ナビゲーションリンクを追加 -->
 	  <div style="margin-bottom: 20px; display: flex; gap: 10px;">
 		<a href="#" class="nav-link-keep-params" data-target="../addddadddeletelete-mobile.html" style="text-decoration: underline; color: #007bff;">曲の登録・管理画面(スマホ版)へ</a>
 	  </div>
-	
+
 	<!-- ★移動ナビゲーションリンクを追加 -->
 	  <div style="margin-bottom: 20px; display: flex; gap: 10px;">
 		<a href="#" class="nav-link-keep-params" data-target="../addddadddeletelete.html" style="text-decoration: underline; color: #007bff;">曲の登録・管理画面(PC版)へ</a>
 	  </div>
-	
+
+	  <div style="margin-bottom: 20px; display: flex; gap: 10px;">
+		<a href="../../index.html" id="back-to-list" style="text-decoration: underline; color: #007bff;">リストに戻る</a>
+	  </div>
+
 
   <!-- 管理キー入力エリア -->
   <section id="management-key-section" style="margin-bottom: 20px;">
@@ -108,6 +389,11 @@
       autocomplete="off"
       style="width:100%; height:44px; padding:0 12px; border:1px solid #ccc; border-radius:8px; font-size:16px; box-sizing:border-box;"
     >
+    <div style="margin-top:8px; display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+      <button type="button" id="forget-key-btn" style="padding:6px 12px; border:1px solid #6c757d; color:#6c757d; background:#fff; border-radius:6px; font-size:12px; cursor:pointer;">この端末に記憶したキーを消す</button>
+      <span id="key-memory-note" style="font-size:12px; color:#666;"></span>
+    </div>
+    <p style="font-size:12px; color:#888; margin:6px 0 0;">管理キーはこの端末のブラウザ内にだけ保存され、次回から自動で入力されます（レパートリー管理画面と共通です）。</p>
   </section>
 
   <!-- デザインカスタマイズフォーム -->
@@ -123,14 +409,11 @@
             <option value="sans-serif">ゴシック体 (標準)</option>
             <option value="serif">明朝体 (標準)</option>
             <option value="'Yu Gothic', '遊ゴシック', sans-serif">遊ゴシック</option>
-            <option value="monospace">等幅フォント</option>
           </optgroup>
           <optgroup label="デザイン・Webフォント">
             <option value="'M PLUS Rounded 1c', sans-serif">丸ゴシック（M PLUS Rounded）</option>
-            <option value="'Kiwi Maru', serif">キウイ丸（ポップ系丸ゴシック）</option>
-            <option value="'Dela Gothic One', cursive">Dela Gothic（極太インパクト）</option>
+            <option value="'Zen Maru Gothic', sans-serif">Zen Maru Gothic（柔らかい丸ゴシック）</option>
             <option value="'Shippori Mincho', serif">しっぽり明朝（高級感・和風）</option>
-            <option value="'Kaisei Tokumin', serif">快星トクミン（モダン和風）</option>
           </optgroup>
         </select>
       </div>
@@ -138,12 +421,13 @@
       <!-- 2. 背景画像 -->
       <div class="form-group" style="margin-bottom:20px;">
         <label style="display:block; font-weight:bold; margin-bottom:8px;">背景画像</label>
-        <input 
-          type="file" 
-          id="bg-file-input" 
+        <input
+          type="file"
+          id="bg-file-input"
           accept="image/*"
           style="width:100%; padding:8px; border:1px solid #ccc; border-radius:8px; background:#fff; font-size:14px; box-sizing:border-box;"
         >
+        <div id="bg-upload-status" style="margin-top:8px; font-size:13px; color:#555; display:none; line-height:1.5;"></div>
         <input type="hidden" id="background-url">
 
         <div style="margin-top:8px;">
@@ -151,7 +435,33 @@
         </div>
       </div>
 
-      <!-- 3. テーマカラー -->
+      <!-- 3. カラープリセット（3色まとめて設定） -->
+      <div class="form-group" style="margin-bottom:20px;">
+        <label style="display:block; font-weight:bold; margin-bottom:8px;">カラープリセット（3色まとめて設定）</label>
+        <div class="preset-sets">
+          <button type="button" class="preset-set-btn" data-theme="#6c193e" data-title="#eeeeee" data-artist="#eeeeee">
+            <span class="preset-dots"><span style="background:#6c193e"></span><span style="background:#eeeeee"></span><span style="background:#eeeeee"></span></span>夜ステージ
+          </button>
+          <button type="button" class="preset-set-btn" data-theme="#e58bb1" data-title="#5b4a5a" data-artist="#6e5a6e">
+            <span class="preset-dots"><span style="background:#e58bb1"></span><span style="background:#5b4a5a"></span><span style="background:#6e5a6e"></span></span>パステル
+          </button>
+          <button type="button" class="preset-set-btn" data-theme="#2c3e50" data-title="#222222" data-artist="#444444">
+            <span class="preset-dots"><span style="background:#2c3e50"></span><span style="background:#222222"></span><span style="background:#444444"></span></span>モノクロ
+          </button>
+          <button type="button" class="preset-set-btn" data-theme="#7a1f1f" data-title="#2b2118" data-artist="#4a3a2c">
+            <span class="preset-dots"><span style="background:#7a1f1f"></span><span style="background:#2b2118"></span><span style="background:#4a3a2c"></span></span>和モダン
+          </button>
+          <button type="button" class="preset-set-btn" data-theme="#0f4c81" data-title="#eaf6ff" data-artist="#d7ecff">
+            <span class="preset-dots"><span style="background:#0f4c81"></span><span style="background:#eaf6ff"></span><span style="background:#d7ecff"></span></span>深海
+          </button>
+          <button type="button" class="preset-set-btn" data-theme="#4a7c59" data-title="#22331f" data-artist="#44553f">
+            <span class="preset-dots"><span style="background:#4a7c59"></span><span style="background:#22331f"></span><span style="background:#44553f"></span></span>森の緑
+          </button>
+        </div>
+        <p style="font-size:12px; color:#888; margin:8px 0 0;">テーマカラー・タイトル文字色・アーティスト文字色を一括で設定します。あとから下の欄で個別に調整もできます。</p>
+      </div>
+
+      <!-- 4. テーマカラー -->
       <div class="form-group" style="margin-bottom:20px;">
         <label style="display:block; font-weight:bold; margin-bottom:8px;">テーマカラー（ボタン・アクセント色）</label>
         <div class="preset-colors">
@@ -168,7 +478,7 @@
         </div>
       </div>
 
-      <!-- 4. タイトル文字色 -->
+      <!-- 5. タイトル文字色 -->
       <div class="form-group" style="margin-bottom:20px;">
         <label style="display:block; font-weight:bold; margin-bottom:8px;">タイトル文字色</label>
         <div class="preset-colors">
@@ -183,7 +493,7 @@
         </div>
       </div>
 
-      <!-- 5. アーティスト・曲名文字色 -->
+      <!-- 6. アーティスト・曲名文字色 -->
       <div class="form-group" style="margin-bottom:20px;">
         <label style="display:block; font-weight:bold; margin-bottom:8px;">曲リスト・アーティスト文字色</label>
         <div class="preset-colors">
@@ -198,24 +508,40 @@
         </div>
       </div>
 
-      <!-- 6. リアルタイムプレビュー -->
-      <div id="preview-area" style="padding: 24px; border: 1px solid #ddd; border-radius: 12px; margin-top: 20px; min-height: 220px; box-sizing: border-box; background-repeat: no-repeat; background-size: cover; background-position: center;">
-        <p style="margin: 0 0 16px; font-weight: bold; font-size: 14px; color: #666; text-align: center;">プレビュー表示</p>
-
-        <div style="max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px;">
-          <h3 id="preview-title" style="margin: 0; font-size: 22px; font-weight: bold; text-align: center;">サンプル配信タイトル</h3>
-
-          <div id="preview-artist-card" style="padding: 16px; border-radius: 10px; background-color: rgba(255, 255, 255, 0.2); backdrop-filter: blur(4px); box-shadow: 0 2px 8px rgba(0,0,0,0.08);">
-            <div id="preview-artist" style="font-size: 16px; line-height: 1.5; font-weight: 500;">
-              <div>♪ アーティスト名 - 演奏楽曲タイトル</div>
-              <div style="font-size: 13px; opacity: 0.8; margin-top: 4px;">※ 本番表示カードのサンプル表示</div>
+      <!-- 7. リアルタイムプレビュー（公開ページ風） -->
+      <div class="form-group" style="margin-bottom:20px;">
+        <label style="display:block; font-weight:bold; margin-bottom:8px;">プレビュー（公開ページのイメージ）</label>
+        <div id="preview-area" class="phone-preview">
+          <div class="pv-bg" id="preview-bg"></div>
+          <div class="pv-content">
+            <div class="pv-header">
+              <h3 id="preview-title">サンプル配信タイトル</h3>
+              <div class="pv-count">曲数：12曲</div>
+              <div class="pv-header-btns">
+                <span class="pv-hbtn pv-hbtn-omakase">おまかせ</span>
+                <span class="pv-hbtn">全て開く</span>
+                <span class="pv-hbtn">共有</span>
+              </div>
+            </div>
+            <div class="pv-panel">
+              <div class="pv-artist-row">
+                <span id="preview-artist">アーティスト名</span>
+                <span class="pv-artist-count">（3）</span>
+                <span class="pv-artist-toggle">−</span>
+              </div>
+              <div class="pv-song">曲名サンプルA<span class="pv-tag pv-tag-full">フル</span></div>
+              <div class="pv-song">曲名サンプルB<span class="pv-tag pv-tag-confident">自信曲</span></div>
+              <div class="pv-song">曲名サンプルC<span class="pv-tag pv-tag-practice">練習中</span></div>
+              <div class="pv-artist-row">
+                <span>別のアーティスト</span>
+                <span class="pv-artist-count">（1）</span>
+                <span class="pv-artist-toggle">−</span>
+              </div>
+              <div class="pv-song">曲名サンプルD<span class="pv-tag pv-tag-new">NEW</span></div>
             </div>
           </div>
-
-          <div style="text-align: center;">
-            <button type="button" id="preview-btn" style="padding: 12px 28px; border: none; border-radius: 8px; color: #fff; font-weight: bold; font-size: 15px; cursor: pointer;">サンプルボタン</button>
-          </div>
         </div>
+        <div id="contrast-warning" class="contrast-warning" style="display:none;"></div>
       </div>
 
       <button type="submit" id="save-design-btn" class="main-button" style="margin-top:24px; width:100%; height:50px; font-size:16px; font-weight:bold; cursor:pointer;">デザイン設定を保存する</button>
@@ -224,8 +550,8 @@
     <div id="status-message" style="margin-top:16px; padding:12px; border-radius:8px; display:none; text-align:center;"></div>
   </section>
 </main>
-	
-	
+
+
 	<script>
     // URLのパラメータ (?以降) を保持したままリンク遷移する処理
     document.addEventListener('DOMContentLoaded', () => {

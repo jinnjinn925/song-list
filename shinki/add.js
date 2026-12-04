@@ -14,9 +14,52 @@ const FURIGANA_FUNCTION_URL =
     `${supabaseUrl}/functions/v1/furigana`;
 
 let generatedRows = [];
+let autoConfirmedRows = []; // 読みを自動確定し、確認画面に出さず登録対象に含める曲
 let existingArtists = [];
 let favoriteArtistNames = [];
 let registeredSongsList = []; // 登録済み楽曲の一覧データ保持用
+let lastInsertedIds = []; // 直近の登録で追加された streamer_songs のID（登録取り消し用）
+
+// ========================================
+// 管理キーの端末記憶（localStorage）
+// ========================================
+
+const CREDENTIALS_STORAGE_KEY = 'songlist.management.credentials';
+
+function loadStoredCredentials() {
+    try {
+        const raw = localStorage.getItem(CREDENTIALS_STORAGE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object') return null;
+        return parsed;
+    } catch (e) {
+        return null;
+    }
+}
+
+// 管理キーが正常に使えた操作の成功時に呼ぶ
+function rememberCredentials() {
+    try {
+        const streamerId = document.getElementById('streamer-id').value;
+        const managementKey = document.getElementById('management-key').value.trim();
+        if (!streamerId || !managementKey) return;
+        localStorage.setItem(
+            CREDENTIALS_STORAGE_KEY,
+            JSON.stringify({ streamerId: String(streamerId), managementKey: managementKey })
+        );
+    } catch (e) {
+        // 保存できなくても本来の処理は続行する
+    }
+}
+
+function forgetStoredCredentials() {
+    try {
+        localStorage.removeItem(CREDENTIALS_STORAGE_KEY);
+    } catch (e) {
+        // 何もしない
+    }
+}
 
 // DOM要素の取得
 const favoriteArtistsSelected = document.getElementById('favorite-artists-selected');
@@ -80,6 +123,33 @@ function escapeHtml(str) {
 }
 
 // ========================================
+// 読みの自動確定・重複判定のヘルパー
+// ========================================
+
+// ひらがな・カタカナ（長音符「ー」を含む）だけで構成されているか。
+// 漢字・英字・数字・記号が1文字でも含まれれば false（確認画面に出す）。
+// ※空白は読みに影響しないため、判定前に取り除く。
+function isKanaOnly(str) {
+    if (!str) return false;
+    const s = String(str).replace(/[\s\u3000]+/g, '');
+    if (!s) return false;
+    return /^[\u3041-\u3096\u30A1-\u30FA\u30FC]+$/.test(s);
+}
+
+// 重複判定用のキー（既存の normalizeName の流儀に合わせる）
+function duplicateKey(artist, title) {
+    return normalizeName(artist) + '\u0000' + normalizeName(title);
+}
+
+// カタカナをひらがなに変換（読みで歌手検索するため）
+function katakanaToHiragana(str) {
+    if (!str) return '';
+    return String(str).replace(/[\u30A1-\u30F6]/g, ch =>
+        String.fromCharCode(ch.charCodeAt(0) - 0x60)
+    );
+}
+
+// ========================================
 // アーティストデータ取得・管理
 // ========================================
 
@@ -111,6 +181,153 @@ function createArtistDatalist() {
 
     document.body.appendChild(datalist);
 }
+
+// ========================================
+// 歌手名サジェスト（読みでも検索できるカスタム候補リスト）
+// ========================================
+
+const artistSuggestBox = document.createElement('div');
+artistSuggestBox.className = 'artist-suggest';
+artistSuggestBox.style.display = 'none';
+document.body.appendChild(artistSuggestBox);
+
+let suggestTargetInput = null;
+let suggestItems = [];
+let suggestActiveIndex = -1;
+let suppressSuggest = false; // 選択直後のイベントで候補が再表示されるのを防ぐ
+
+// 歌手名そのものだけでなく、読み（artist_initial）でも候補を検索する
+function findArtistMatches(query) {
+    const q = normalizeName(query);
+    if (!q) return [];
+    const qHira = katakanaToHiragana(q);
+
+    return existingArtists.filter(artist => {
+        const nameKey = normalizeName(artist.name);
+        const readingKey = katakanaToHiragana(normalizeName(artist.artist_initial || ''));
+        return nameKey.includes(q) || (readingKey !== '' && readingKey.includes(qHira));
+    }).slice(0, 10);
+}
+
+function hideArtistSuggest() {
+    artistSuggestBox.style.display = 'none';
+    suggestTargetInput = null;
+    suggestItems = [];
+    suggestActiveIndex = -1;
+}
+
+function renderArtistSuggest() {
+    artistSuggestBox.innerHTML = '';
+    suggestItems.forEach((artist, index) => {
+        const item = document.createElement('div');
+        item.className = 'artist-suggest-item' + (index === suggestActiveIndex ? ' active' : '');
+
+        const nameSpan = document.createElement('span');
+        nameSpan.textContent = artist.name;
+        item.appendChild(nameSpan);
+
+        if (artist.artist_initial && normalizeName(artist.artist_initial) !== normalizeName(artist.name)) {
+            const readingSpan = document.createElement('span');
+            readingSpan.className = 'artist-suggest-reading';
+            readingSpan.textContent = artist.artist_initial;
+            item.appendChild(readingSpan);
+        }
+
+        // mousedown は blur より先に発火するので、ここで選択を確定させる
+        item.addEventListener('mousedown', (e) => {
+            e.preventDefault();
+            selectArtistSuggest(artist);
+        });
+        artistSuggestBox.appendChild(item);
+    });
+}
+
+function showArtistSuggest(input) {
+    if (suppressSuggest) return;
+    const matches = findArtistMatches(input.value);
+    if (matches.length === 0) {
+        hideArtistSuggest();
+        return;
+    }
+    suggestTargetInput = input;
+    suggestItems = matches;
+    suggestActiveIndex = -1;
+    renderArtistSuggest();
+
+    const rect = input.getBoundingClientRect();
+    artistSuggestBox.style.left = (rect.left + window.scrollX) + 'px';
+    artistSuggestBox.style.top = (rect.bottom + window.scrollY) + 'px';
+    artistSuggestBox.style.width = rect.width + 'px';
+    artistSuggestBox.style.display = 'block';
+}
+
+function selectArtistSuggest(artist) {
+    if (!suggestTargetInput || !artist) return;
+    const input = suggestTargetInput;
+    input.value = artist.name;
+    hideArtistSuggest();
+
+    suppressSuggest = true;
+    // 既存の処理（同上プレースホルダー更新・曲名 datalist 更新）を動かすためイベントを発火
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    input.focus();
+    setTimeout(() => { suppressSuggest = false; }, 200);
+}
+
+// 入力行・プレビュー行どちらの歌手欄にも効くよう、イベント委譲で処理する
+document.addEventListener('input', (e) => {
+    if (e.target.classList && e.target.classList.contains('row-artist')) {
+        showArtistSuggest(e.target);
+    }
+});
+
+document.addEventListener('focusin', (e) => {
+    if (e.target.classList && e.target.classList.contains('row-artist')) {
+        if (e.target.value.trim()) showArtistSuggest(e.target);
+    }
+});
+
+document.addEventListener('focusout', (e) => {
+    if (e.target.classList && e.target.classList.contains('row-artist')) {
+        const target = e.target;
+        setTimeout(() => {
+            if (suggestTargetInput === target) hideArtistSuggest();
+        }, 150);
+    }
+});
+
+document.addEventListener('keydown', (e) => {
+    if (!suggestTargetInput || artistSuggestBox.style.display === 'none') return;
+    if (e.target !== suggestTargetInput) return;
+
+    if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        suggestActiveIndex = Math.min(suggestActiveIndex + 1, suggestItems.length - 1);
+        renderArtistSuggest();
+    } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        suggestActiveIndex = Math.max(suggestActiveIndex - 1, 0);
+        renderArtistSuggest();
+    } else if (e.key === 'Enter') {
+        if (suggestActiveIndex >= 0 && suggestItems[suggestActiveIndex]) {
+            e.preventDefault();
+            selectArtistSuggest(suggestItems[suggestActiveIndex]);
+        } else if (suggestItems.length === 1) {
+            e.preventDefault();
+            selectArtistSuggest(suggestItems[0]);
+        }
+    } else if (e.key === 'Escape') {
+        hideArtistSuggest();
+    }
+});
+
+document.addEventListener('mousedown', (e) => {
+    if (artistSuggestBox.style.display === 'none') return;
+    if (artistSuggestBox.contains(e.target)) return;
+    if (e.target.classList && e.target.classList.contains('row-artist')) return;
+    hideArtistSuggest();
+});
 
 // ========================================
 // 好きなアーティスト表示関連
@@ -221,12 +438,32 @@ if (inputBody) {
 
 window.addEventListener('load', async () => {
     const urlParams = new URLSearchParams(window.location.search);
-    const streamerId = urlParams.get('id');
+    const storedCredentials = loadStoredCredentials();
+    const streamerId = urlParams.get('id') || (storedCredentials ? storedCredentials.streamerId : null);
 
     if (streamerId) {
         document.getElementById('streamer-id').value = streamerId;
     } else {
         alert('Streamer ID is missing from the URL.');
+    }
+
+    // 「リストに戻る」リンクに、この配信者のリストURL（?streamer=url_id）をセットする
+    const backToListLink = document.getElementById('back-to-list');
+    if (backToListLink && streamerId) {
+        const { data: streamerRow } = await supabaseClient
+            .from('streamers')
+            .select('url_id')
+            .eq('id', streamerId)
+            .maybeSingle();
+        if (streamerRow && streamerRow.url_id) {
+            backToListLink.href = `../index.html?streamer=${encodeURIComponent(streamerRow.url_id)}`;
+        }
+    }
+
+    // この端末に記憶した管理キーがあれば自動入力する（同じストリーマーの分だけ）
+    if (storedCredentials && storedCredentials.managementKey &&
+        String(storedCredentials.streamerId) === String(streamerId)) {
+        document.getElementById('management-key').value = storedCredentials.managementKey;
     }
 
     await loadExistingArtists();
@@ -237,6 +474,14 @@ window.addEventListener('load', async () => {
     }
 
     loadRegisteredSongs();
+});
+
+// 「この端末に記憶したキーを消す」ボタン
+document.getElementById('forget-key-btn')?.addEventListener('click', () => {
+    forgetStoredCredentials();
+    document.getElementById('management-key').value = '';
+    message.style.color = '';
+    message.textContent = 'この端末に記憶した管理キーを消しました。';
 });
 
 function createStatusSelect(value = 'complete') {
@@ -282,7 +527,7 @@ function addInputRow(artist = '', title = '', complete = 'complete', confident =
     artistInput.className = 'row-artist';
     artistInput.placeholder = 'アーティスト';
     artistInput.value = artist;
-    artistInput.setAttribute('list', 'artist-list');
+    // 歌手名の補完はカスタムサジェスト（読みでも検索可能）で行うため datalist は使わない
     artistTd.appendChild(artistInput);
 
     const titleTd = document.createElement('td');
@@ -565,6 +810,18 @@ function createPreviewRow(row, reading) {
     tr.appendChild(confidentTd);
     tr.appendChild(deleteTd);
 
+    // 重複している曲はバッジを表示し、送信対象から外す目印を付ける
+    if (row.duplicateReason) {
+        tr.classList.add('duplicate-row');
+        tr.dataset.duplicate = row.duplicateReason;
+        const badge = document.createElement('div');
+        badge.className = 'duplicate-badge';
+        badge.textContent = row.duplicateReason === 'registered'
+            ? '登録済みのため除外されます'
+            : '入力が重複しているため除外されます';
+        titleTd.appendChild(badge);
+    }
+
     previewBody.appendChild(tr);
 }
 
@@ -609,13 +866,61 @@ document.getElementById('generate-btn')?.addEventListener('click', async () => {
 
     try {
         generatedRows = await generateReadings(rows);
+
+        // 重複判定（登録済み・入力内の重複）と、読みの自動確定の振り分け
+        const registeredKeys = new Set(
+            registeredSongsList.map(song => duplicateKey(song.artist, song.title))
+        );
+        const seenKeys = new Set();
+        const previewItems = [];
+        const duplicateItems = [];
+        autoConfirmedRows = [];
+
+        generatedRows.forEach(item => {
+            const key = duplicateKey(item.artist, item.title);
+            let reason = null;
+            if (registeredKeys.has(key)) {
+                reason = 'registered';
+            } else if (seenKeys.has(key)) {
+                reason = 'input';
+            }
+            seenKeys.add(key);
+            item.duplicateReason = reason;
+
+            if (reason) {
+                // 重複曲は確認画面にバッジ付きで表示し、登録からは除外する
+                duplicateItems.push(item);
+                previewItems.push(item);
+            } else if (isKanaOnly(item.title) && (!item.isNewArtist || isKanaOnly(item.artist))) {
+                // 曲名がカナのみで、歌手の読みが確定している曲は読みを自動確定する。
+                // 歌手の読みが確定しているのは「歌手名がカナのみ」の場合と、
+                // 「既存歌手」の場合（読みはDBの artist_initial を使うため）。
+                autoConfirmedRows.push(item);
+            } else {
+                previewItems.push(item);
+            }
+        });
+
         previewBody.innerHTML = '';
-        generatedRows.forEach(item => createPreviewRow(item, item.reading));
+        previewItems.forEach(item => createPreviewRow(item, item.reading));
 
         inputSection.style.display = 'none';
         previewSection.style.display = 'block';
         message.style.color = 'green';
-        message.textContent = '読み仮名を生成しました。内容を確認してください。';
+        let msg;
+        if (previewItems.length === 0) {
+            msg = '全曲の読みを自動確定しました。「この内容で一括登録する」を押して登録してください。';
+        } else {
+            msg = '読み仮名を生成しました。内容を確認してください。';
+            if (autoConfirmedRows.length > 0) {
+                msg += ' ' + autoConfirmedRows.length + '件は読みを自動確定しました（確認画面には表示されません）。';
+            }
+        }
+        if (duplicateItems.length > 0) {
+            const names = duplicateItems.map(item => '「' + item.title + '」').join('、');
+            msg += ' 重複のため' + duplicateItems.length + '件を除外します：' + names;
+        }
+        message.textContent = msg;
         window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (error) {
         console.error(error);
@@ -630,6 +935,7 @@ document.getElementById('generate-btn')?.addEventListener('click', async () => {
 document.getElementById('back-btn')?.addEventListener('click', () => {
     inputSection.style.display = 'block';
     previewSection.style.display = 'none';
+    autoConfirmedRows = [];
     message.style.color = '';
     message.textContent = '';
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -647,6 +953,7 @@ document.getElementById('submit-all-btn')?.addEventListener('click', async () =>
     const insertData = [];
 
     rows.forEach(tr => {
+        if (tr.dataset.duplicate) return; // 重複として除外された行は送信しない
         const artist = formatName(tr.querySelector('.row-artist')?.value);
         const artistInitial = formatName(tr.querySelector('.row-artist-initial')?.value);
         const title = formatName(tr.querySelector('.row-title')?.value);
@@ -668,6 +975,23 @@ document.getElementById('submit-all-btn')?.addEventListener('click', async () =>
             title_initial: titleInitial,
             complete: complete,
             confident: confident
+        });
+    });
+
+    // 読みを自動確定した曲（確認画面に出していない曲）も登録対象に含める
+    autoConfirmedRows.forEach(item => {
+        let autoComplete = null;
+        if (item.complete === 'complete') autoComplete = true;
+        else if (item.complete === 'practice') autoComplete = false;
+
+        insertData.push({
+            streamer_id: streamerId,
+            artist: formatName(item.artist),
+            artist_initial: formatName(item.reading ? item.reading.artist_initial : ''),
+            title: formatName(item.title),
+            title_initial: formatName(item.reading ? item.reading.title_initial : ''),
+            complete: autoComplete,
+            confident: item.confident
         });
     });
 
@@ -694,6 +1018,20 @@ document.getElementById('submit-all-btn')?.addEventListener('click', async () =>
             return;
         }
 
+        // 登録の取り消し用に、登録前の streamer_songs のID一覧を控えておく
+        let idsBeforeInsert = new Set(registeredSongsList.map(song => song.id));
+        try {
+            const { data: currentRows } = await supabaseClient
+                .from('streamer_songs')
+                .select('id')
+                .eq('streamer_id', streamerId);
+            if (currentRows) {
+                idsBeforeInsert = new Set(currentRows.map(row => row.id));
+            }
+        } catch (e) {
+            // 取得できない場合は読み込み済みの一覧で代用する
+        }
+
         const response = await fetch(`${supabaseUrl}/functions/v1/management`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -717,10 +1055,12 @@ document.getElementById('submit-all-btn')?.addEventListener('click', async () =>
         }
         message.style.color = 'green';
         message.textContent = insertData.length + ' 曲の登録が完了しました。';
+        rememberCredentials();
 
         inputBody.innerHTML = '';
         previewBody.innerHTML = '';
         generatedRows = [];
+        autoConfirmedRows = [];
 
         await loadExistingArtists();
         createArtistDatalist();
@@ -733,6 +1073,15 @@ document.getElementById('submit-all-btn')?.addEventListener('click', async () =>
 
         await loadRegisteredSongs();
 
+        // 今回追加された行を特定し、「今の登録を取り消す」ボタンを出す
+        lastInsertedIds = registeredSongsList
+            .map(song => song.id)
+            .filter(id => !idsBeforeInsert.has(id));
+        const undoArea = document.getElementById('undo-insert-area');
+        if (undoArea) {
+            undoArea.style.display = lastInsertedIds.length > 0 ? 'block' : 'none';
+        }
+
         inputSection.style.display = 'block';
         previewSection.style.display = 'none';
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -742,6 +1091,55 @@ document.getElementById('submit-all-btn')?.addEventListener('click', async () =>
         message.textContent = '登録エラー: ' + error.message;
     } finally {
         button.disabled = false;
+    }
+});
+
+// 「今の登録を取り消す」ボタン（このページを開いている間だけ有効）
+document.getElementById('undo-insert-btn')?.addEventListener('click', async () => {
+    if (!lastInsertedIds.length) return;
+
+    const streamerId = parseInt(document.getElementById('streamer-id').value, 10);
+    const managementKey = document.getElementById('management-key').value.trim();
+    if (!managementKey) {
+        alert('管理キーを入力してください。');
+        return;
+    }
+    if (!confirm(lastInsertedIds.length + '曲の登録を取り消します。\n\nこの操作は元に戻せません。')) return;
+
+    const undoBtn = document.getElementById('undo-insert-btn');
+    undoBtn.disabled = true;
+    message.style.color = '';
+    message.textContent = '登録を取り消しています...';
+
+    try {
+        const response = await fetch(`${supabaseUrl}/functions/v1/management`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                action: 'delete',
+                streamer_id: streamerId,
+                management_key: managementKey,
+                song_ids: lastInsertedIds
+            })
+        });
+
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || '登録の取り消しに失敗しました。');
+
+        const count = lastInsertedIds.length;
+        lastInsertedIds = [];
+        const undoArea = document.getElementById('undo-insert-area');
+        if (undoArea) undoArea.style.display = 'none';
+
+        message.style.color = 'green';
+        message.textContent = count + '曲の登録を取り消しました。';
+        await loadRegisteredSongs();
+    } catch (error) {
+        console.error(error);
+        message.style.color = 'red';
+        message.textContent = '登録の取り消しに失敗しました：' + error.message;
+    } finally {
+        undoBtn.disabled = false;
     }
 });
 
@@ -945,6 +1343,7 @@ if (deleteSelectedBtn) {
 
             message.style.color = 'green';
             message.textContent = `${ids.length}曲を削除しました。`;
+            rememberCredentials();
             await loadRegisteredSongs();
         } catch (error) {
             console.error(error);
@@ -1020,6 +1419,7 @@ if (saveRegisteredChangesBtn) {
 
             message.style.color = 'green';
             message.textContent = '歌える状態・自信曲の変更を保存しました。';
+            rememberCredentials();
             await loadRegisteredSongs();
         } catch (err) {
             console.error(err);
@@ -1095,6 +1495,7 @@ if (resetManagementKeyBtn) {
             resetMessage.textContent = '管理キーを再設定しました。新しい管理キーを使ってください。';
 
             document.getElementById('management-key').value = newKey;
+            rememberCredentials();
             document.getElementById('reset-key').value = '';
             document.getElementById('new-management-key').value = '';
             document.getElementById('new-management-key-confirm').value = '';
@@ -1171,6 +1572,7 @@ document.getElementById('update-favorites-btn')?.addEventListener('click', async
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || '更新に失敗しました');
 
+        rememberCredentials();
         alert('定番歌手を保存しました');
     } catch (err) {
         console.error(err);
@@ -1191,6 +1593,8 @@ const openDbModalBtn = document.getElementById('open-db-search-modal-btn');
 const closeDbModalBtn = document.getElementById('close-db-search-modal-btn');
 const closeDbModalSubBtn = document.getElementById('close-modal-sub-btn');
 const dbArtistSearchInput = document.getElementById('db-artist-search-input');
+const dbTitleSearchInput = document.getElementById('db-title-search-input');
+const dbTitleSearchExecuteBtn = document.getElementById('db-title-search-execute-btn');
 const dbSearchExecuteBtn = document.getElementById('db-search-execute-btn');
 const dbSearchResultsBody = document.getElementById('db-search-results-body');
 const dbSelectAllCheckbox = document.getElementById('db-select-all-checkbox');
@@ -1253,6 +1657,11 @@ async function executeDbSearch() {
         return;
     }
 
+    renderDbSearchResults(songs, matchedArtists.length > 1);
+}
+
+// DB検索の結果一覧を描画する（歌手名検索・曲名検索で共用）
+function renderDbSearchResults(songs, alwaysShowArtist) {
     dbSearchResultsBody.innerHTML = '';
     songs.forEach(song => {
         const tr = document.createElement('tr');
@@ -1267,11 +1676,64 @@ async function executeDbSearch() {
         selectTd.appendChild(checkbox);
 
         const titleTd = document.createElement('td');
-        titleTd.textContent = song.title + (matchedArtists.length > 1 ? ` (${song.artist.name})` : '');
+        titleTd.textContent = song.title + (alwaysShowArtist && song.artist ? ` (${song.artist.name})` : '');
 
         tr.appendChild(selectTd);
         tr.appendChild(titleTd);
         dbSearchResultsBody.appendChild(tr);
+    });
+}
+
+// 曲名での検索処理（曲名の読み title_initial でも検索できる）
+async function executeDbTitleSearch() {
+    const query = dbTitleSearchInput.value.trim();
+    if (!query) {
+        alert('曲名を入力してください。');
+        return;
+    }
+
+    dbSearchResultsBody.innerHTML = '<tr><td colspan="2" style="text-align: center;">検索中...</td></tr>';
+    dbSelectAllCheckbox.checked = false;
+
+    // LIKEパターンとして解釈される文字は検索語から取り除く
+    const safeQuery = query.replace(/[%_\\]/g, '');
+    const readingQuery = katakanaToHiragana(safeQuery);
+
+    const selectColumns = 'id, title, title_initial, artist:artists(name)';
+    const [titleRes, readingRes] = await Promise.all([
+        supabaseClient.from('songs').select(selectColumns).ilike('title', `%${safeQuery}%`),
+        supabaseClient.from('songs').select(selectColumns).ilike('title_initial', `%${readingQuery}%`)
+    ]);
+
+    if (titleRes.error || readingRes.error) {
+        console.error(titleRes.error || readingRes.error);
+        dbSearchResultsBody.innerHTML = '<tr><td colspan="2" style="text-align: center; color: red;">検索エラーが発生しました。</td></tr>';
+        return;
+    }
+
+    const merged = new Map();
+    [...(titleRes.data || []), ...(readingRes.data || [])].forEach(song => merged.set(song.id, song));
+    const songs = [...merged.values()].sort((a, b) => a.title.localeCompare(b.title, 'ja'));
+
+    if (songs.length === 0) {
+        dbSearchResultsBody.innerHTML = '<tr><td colspan="2" style="text-align: center; color: #888;">該当する曲が見つかりませんでした。</td></tr>';
+        return;
+    }
+
+    currentSearchedArtistName = '';
+    renderDbSearchResults(songs, true);
+}
+
+if (dbTitleSearchExecuteBtn) {
+    dbTitleSearchExecuteBtn.addEventListener('click', executeDbTitleSearch);
+}
+
+if (dbTitleSearchInput) {
+    dbTitleSearchInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            executeDbTitleSearch();
+        }
     });
 }
 
