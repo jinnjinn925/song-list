@@ -1729,3 +1729,50 @@ h3 {
     }
 
 }
+
+/* ========================================
+   登録改善：重複除外バッジ・歌手名サジェスト
+   ======================================== */
+
+.duplicate-row {
+    background-color: #f7f7f7;
+}
+
+.duplicate-row input,
+.duplicate-row select {
+    opacity: 0.55;
+}
+
+.duplicate-badge {
+    color: #c0392b;
+    font-size: 0.8em;
+    font-weight: bold;
+    margin-top: 4px;
+}
+
+.artist-suggest {
+    position: absolute;
+    z-index: 1200;
+    background: #fff;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    max-height: 240px;
+    overflow-y: auto;
+}
+
+.artist-suggest-item {
+    padding: 10px 12px;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+.artist-suggest-item.active {
+    background-color: #e8f0fe;
+}
+
+.artist-suggest-reading {
+    color: #888;
+    font-size: 0.85em;
+    margin-left: 8px;
+}

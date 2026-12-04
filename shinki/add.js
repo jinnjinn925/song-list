@@ -14,6 +14,7 @@ const FURIGANA_FUNCTION_URL =
     `${supabaseUrl}/functions/v1/furigana`;
 
 let generatedRows = [];
+let autoConfirmedRows = []; // 読みを自動確定し、確認画面に出さず登録対象に含める曲
 let existingArtists = [];
 let favoriteArtistNames = [];
 let registeredSongsList = []; // 登録済み楽曲の一覧データ保持用
@@ -80,6 +81,33 @@ function escapeHtml(str) {
 }
 
 // ========================================
+// 読みの自動確定・重複判定のヘルパー
+// ========================================
+
+// ひらがな・カタカナ（長音符「ー」を含む）だけで構成されているか。
+// 漢字・英字・数字・記号が1文字でも含まれれば false（確認画面に出す）。
+// ※空白は読みに影響しないため、判定前に取り除く。
+function isKanaOnly(str) {
+    if (!str) return false;
+    const s = String(str).replace(/[\s\u3000]+/g, '');
+    if (!s) return false;
+    return /^[\u3041-\u3096\u30A1-\u30FA\u30FC]+$/.test(s);
+}
+
+// 重複判定用のキー（既存の normalizeName の流儀に合わせる）
+function duplicateKey(artist, title) {
+    return normalizeName(artist) + '\u0000' + normalizeName(title);
+}
+
+// カタカナをひらがなに変換（読みで歌手検索するため）
+function katakanaToHiragana(str) {
+    if (!str) return '';
+    return String(str).replace(/[\u30A1-\u30F6]/g, ch =>
+        String.fromCharCode(ch.charCodeAt(0) - 0x60)
+    );
+}
+
+// ========================================
 // アーティストデータ取得・管理
 // ========================================
 
@@ -111,6 +139,153 @@ function createArtistDatalist() {
 
     document.body.appendChild(datalist);
 }
+
+// ========================================
+// 歌手名サジェスト（読みでも検索できるカスタム候補リスト）
+// ========================================
+
+const artistSuggestBox = document.createElement('div');
+artistSuggestBox.className = 'artist-suggest';
+artistSuggestBox.style.display = 'none';
+document.body.appendChild(artistSuggestBox);
+
+let suggestTargetInput = null;
+let suggestItems = [];
+let suggestActiveIndex = -1;
+let suppressSuggest = false; // 選択直後のイベントで候補が再表示されるのを防ぐ
+
+// 歌手名そのものだけでなく、読み（artist_initial）でも候補を検索する
+function findArtistMatches(query) {
+    const q = normalizeName(query);
+    if (!q) return [];
+    const qHira = katakanaToHiragana(q);
+
+    return existingArtists.filter(artist => {
+        const nameKey = normalizeName(artist.name);
+        const readingKey = katakanaToHiragana(normalizeName(artist.artist_initial || ''));
+        return nameKey.includes(q) || (readingKey !== '' && readingKey.includes(qHira));
+    }).slice(0, 10);
+}
+
+function hideArtistSuggest() {
+    artistSuggestBox.style.display = 'none';
+    suggestTargetInput = null;
+    suggestItems = [];
+    suggestActiveIndex = -1;
+}
+
+function renderArtistSuggest() {
+    artistSuggestBox.innerHTML = '';
+    suggestItems.forEach((artist, index) => {
+        const item = document.createElement('div');
+        item.className = 'artist-suggest-item' + (index === suggestActiveIndex ? ' active' : '');
+
+        const nameSpan = document.createElement('span');
+        nameSpan.textContent = artist.name;
+        item.appendChild(nameSpan);
+
+        if (artist.artist_initial && normalizeName(artist.artist_initial) !== normalizeName(artist.name)) {
+            const readingSpan = document.createElement('span');
+            readingSpan.className = 'artist-suggest-reading';
+            readingSpan.textContent = artist.artist_initial;
+            item.appendChild(readingSpan);
+        }
+
+        // mousedown は blur より先に発火するので、ここで選択を確定させる
+        item.addEventListener('mousedown', (e) => {
+            e.preventDefault();
+            selectArtistSuggest(artist);
+        });
+        artistSuggestBox.appendChild(item);
+    });
+}
+
+function showArtistSuggest(input) {
+    if (suppressSuggest) return;
+    const matches = findArtistMatches(input.value);
+    if (matches.length === 0) {
+        hideArtistSuggest();
+        return;
+    }
+    suggestTargetInput = input;
+    suggestItems = matches;
+    suggestActiveIndex = -1;
+    renderArtistSuggest();
+
+    const rect = input.getBoundingClientRect();
+    artistSuggestBox.style.left = (rect.left + window.scrollX) + 'px';
+    artistSuggestBox.style.top = (rect.bottom + window.scrollY) + 'px';
+    artistSuggestBox.style.width = rect.width + 'px';
+    artistSuggestBox.style.display = 'block';
+}
+
+function selectArtistSuggest(artist) {
+    if (!suggestTargetInput || !artist) return;
+    const input = suggestTargetInput;
+    input.value = artist.name;
+    hideArtistSuggest();
+
+    suppressSuggest = true;
+    // 既存の処理（同上プレースホルダー更新・曲名 datalist 更新）を動かすためイベントを発火
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    input.focus();
+    setTimeout(() => { suppressSuggest = false; }, 200);
+}
+
+// 入力行・プレビュー行どちらの歌手欄にも効くよう、イベント委譲で処理する
+document.addEventListener('input', (e) => {
+    if (e.target.classList && e.target.classList.contains('row-artist')) {
+        showArtistSuggest(e.target);
+    }
+});
+
+document.addEventListener('focusin', (e) => {
+    if (e.target.classList && e.target.classList.contains('row-artist')) {
+        if (e.target.value.trim()) showArtistSuggest(e.target);
+    }
+});
+
+document.addEventListener('focusout', (e) => {
+    if (e.target.classList && e.target.classList.contains('row-artist')) {
+        const target = e.target;
+        setTimeout(() => {
+            if (suggestTargetInput === target) hideArtistSuggest();
+        }, 150);
+    }
+});
+
+document.addEventListener('keydown', (e) => {
+    if (!suggestTargetInput || artistSuggestBox.style.display === 'none') return;
+    if (e.target !== suggestTargetInput) return;
+
+    if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        suggestActiveIndex = Math.min(suggestActiveIndex + 1, suggestItems.length - 1);
+        renderArtistSuggest();
+    } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        suggestActiveIndex = Math.max(suggestActiveIndex - 1, 0);
+        renderArtistSuggest();
+    } else if (e.key === 'Enter') {
+        if (suggestActiveIndex >= 0 && suggestItems[suggestActiveIndex]) {
+            e.preventDefault();
+            selectArtistSuggest(suggestItems[suggestActiveIndex]);
+        } else if (suggestItems.length === 1) {
+            e.preventDefault();
+            selectArtistSuggest(suggestItems[0]);
+        }
+    } else if (e.key === 'Escape') {
+        hideArtistSuggest();
+    }
+});
+
+document.addEventListener('mousedown', (e) => {
+    if (artistSuggestBox.style.display === 'none') return;
+    if (artistSuggestBox.contains(e.target)) return;
+    if (e.target.classList && e.target.classList.contains('row-artist')) return;
+    hideArtistSuggest();
+});
 
 // ========================================
 // 好きなアーティスト表示関連
@@ -282,7 +457,7 @@ function addInputRow(artist = '', title = '', complete = 'complete', confident =
     artistInput.className = 'row-artist';
     artistInput.placeholder = 'アーティスト';
     artistInput.value = artist;
-    artistInput.setAttribute('list', 'artist-list');
+    // 歌手名の補完はカスタムサジェスト（読みでも検索可能）で行うため datalist は使わない
     artistTd.appendChild(artistInput);
 
     const titleTd = document.createElement('td');
@@ -565,6 +740,18 @@ function createPreviewRow(row, reading) {
     tr.appendChild(confidentTd);
     tr.appendChild(deleteTd);
 
+    // 重複している曲はバッジを表示し、送信対象から外す目印を付ける
+    if (row.duplicateReason) {
+        tr.classList.add('duplicate-row');
+        tr.dataset.duplicate = row.duplicateReason;
+        const badge = document.createElement('div');
+        badge.className = 'duplicate-badge';
+        badge.textContent = row.duplicateReason === 'registered'
+            ? '登録済みのため除外されます'
+            : '入力が重複しているため除外されます';
+        titleTd.appendChild(badge);
+    }
+
     previewBody.appendChild(tr);
 }
 
@@ -609,13 +796,59 @@ document.getElementById('generate-btn')?.addEventListener('click', async () => {
 
     try {
         generatedRows = await generateReadings(rows);
+
+        // 重複判定（登録済み・入力内の重複）と、読みの自動確定の振り分け
+        const registeredKeys = new Set(
+            registeredSongsList.map(song => duplicateKey(song.artist, song.title))
+        );
+        const seenKeys = new Set();
+        const previewItems = [];
+        const duplicateItems = [];
+        autoConfirmedRows = [];
+
+        generatedRows.forEach(item => {
+            const key = duplicateKey(item.artist, item.title);
+            let reason = null;
+            if (registeredKeys.has(key)) {
+                reason = 'registered';
+            } else if (seenKeys.has(key)) {
+                reason = 'input';
+            }
+            seenKeys.add(key);
+            item.duplicateReason = reason;
+
+            if (reason) {
+                // 重複曲は確認画面にバッジ付きで表示し、登録からは除外する
+                duplicateItems.push(item);
+                previewItems.push(item);
+            } else if (isKanaOnly(item.artist) && isKanaOnly(item.title)) {
+                // 曲名・歌手名ともカナのみの曲は読みを自動確定する
+                autoConfirmedRows.push(item);
+            } else {
+                previewItems.push(item);
+            }
+        });
+
         previewBody.innerHTML = '';
-        generatedRows.forEach(item => createPreviewRow(item, item.reading));
+        previewItems.forEach(item => createPreviewRow(item, item.reading));
 
         inputSection.style.display = 'none';
         previewSection.style.display = 'block';
         message.style.color = 'green';
-        message.textContent = '読み仮名を生成しました。内容を確認してください。';
+        let msg;
+        if (previewItems.length === 0) {
+            msg = '全曲の読みを自動確定しました。「この内容で一括登録する」を押して登録してください。';
+        } else {
+            msg = '読み仮名を生成しました。内容を確認してください。';
+            if (autoConfirmedRows.length > 0) {
+                msg += ' ' + autoConfirmedRows.length + '件は読みを自動確定しました（確認画面には表示されません）。';
+            }
+        }
+        if (duplicateItems.length > 0) {
+            const names = duplicateItems.map(item => '「' + item.title + '」').join('、');
+            msg += ' 重複のため' + duplicateItems.length + '件を除外します：' + names;
+        }
+        message.textContent = msg;
         window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (error) {
         console.error(error);
@@ -630,6 +863,7 @@ document.getElementById('generate-btn')?.addEventListener('click', async () => {
 document.getElementById('back-btn')?.addEventListener('click', () => {
     inputSection.style.display = 'block';
     previewSection.style.display = 'none';
+    autoConfirmedRows = [];
     message.style.color = '';
     message.textContent = '';
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -647,6 +881,7 @@ document.getElementById('submit-all-btn')?.addEventListener('click', async () =>
     const insertData = [];
 
     rows.forEach(tr => {
+        if (tr.dataset.duplicate) return; // 重複として除外された行は送信しない
         const artist = formatName(tr.querySelector('.row-artist')?.value);
         const artistInitial = formatName(tr.querySelector('.row-artist-initial')?.value);
         const title = formatName(tr.querySelector('.row-title')?.value);
@@ -668,6 +903,23 @@ document.getElementById('submit-all-btn')?.addEventListener('click', async () =>
             title_initial: titleInitial,
             complete: complete,
             confident: confident
+        });
+    });
+
+    // 読みを自動確定した曲（確認画面に出していない曲）も登録対象に含める
+    autoConfirmedRows.forEach(item => {
+        let autoComplete = null;
+        if (item.complete === 'complete') autoComplete = true;
+        else if (item.complete === 'practice') autoComplete = false;
+
+        insertData.push({
+            streamer_id: streamerId,
+            artist: formatName(item.artist),
+            artist_initial: formatName(item.reading ? item.reading.artist_initial : ''),
+            title: formatName(item.title),
+            title_initial: formatName(item.reading ? item.reading.title_initial : ''),
+            complete: autoComplete,
+            confident: item.confident
         });
     });
 
@@ -721,6 +973,7 @@ document.getElementById('submit-all-btn')?.addEventListener('click', async () =>
         inputBody.innerHTML = '';
         previewBody.innerHTML = '';
         generatedRows = [];
+        autoConfirmedRows = [];
 
         await loadExistingArtists();
         createArtistDatalist();
