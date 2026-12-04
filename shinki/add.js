@@ -149,21 +149,63 @@ function katakanaToHiragana(str) {
     );
 }
 
+// 読み検索用の正規化（歌手名の読み・検索クエリの両側に適用する）
+// 外国名の表記ゆれを吸収する：「ゔぁ行」を「ば行」に寄せ、長音「ー」を除去する
+// 例: 「ヴァウンディー」→「ばうんでぃ」（登録読み「ばうんでぃ」に一致させる）
+function normalizeReadingForSearch(str) {
+    if (!str) return '';
+    let s = katakanaToHiragana(normalizeName(str));
+    s = s.replace(/ゔぁ/g, 'ば')
+         .replace(/ゔぃ/g, 'び')
+         .replace(/ゔぇ/g, 'べ')
+         .replace(/ゔぉ/g, 'ぼ')
+         .replace(/ゔ/g, 'ぶ');
+    return s.replace(/ー/g, '');
+}
+
+// 歌手が検索クエリに一致するか（名前そのもの＋読みの両方を見る）
+function artistMatchesQuery(artist, query) {
+    const q = normalizeName(query);
+    if (!q) return false;
+
+    if (normalizeName(artist.name).includes(q)) return true;
+
+    const qReading = normalizeReadingForSearch(query);
+    if (!qReading) return false;
+    const readingKey = normalizeReadingForSearch(artist.artist_initial || '');
+    return readingKey !== '' && readingKey.includes(qReading);
+}
+
 // ========================================
 // アーティストデータ取得・管理
 // ========================================
 
 async function loadExistingArtists() {
-    const { data, error } = await supabaseClient
-        .from('artists')
-        .select(`id, name, artist_initial`)
-        .order('name', { ascending: true });
+    // PostgREST は1リクエスト最大1,000件しか返さないため、ページングして全件取得する
+    const PAGE_SIZE = 1000;
+    const allArtists = [];
+    let from = 0;
 
-    if (error) {
-        console.error('アーティスト一覧の取得に失敗しました。', error);
-        return;
+    while (true) {
+        const { data, error } = await supabaseClient
+            .from('artists')
+            .select(`id, name, artist_initial`)
+            .order('name', { ascending: true })
+            .order('id', { ascending: true })
+            .range(from, from + PAGE_SIZE - 1);
+
+        if (error) {
+            console.error('アーティスト一覧の取得に失敗しました。', error);
+            return;
+        }
+
+        const rows = data || [];
+        allArtists.push(...rows);
+        if (rows.length < PAGE_SIZE) break;
+        from += PAGE_SIZE;
     }
-    existingArtists = data || [];
+
+    existingArtists = allArtists;
 }
 
 function createArtistDatalist() {
@@ -197,16 +239,10 @@ let suggestActiveIndex = -1;
 let suppressSuggest = false; // 選択直後のイベントで候補が再表示されるのを防ぐ
 
 // 歌手名そのものだけでなく、読み（artist_initial）でも候補を検索する
+// 照合は artistMatchesQuery に共通化（DB検索モーダルと同じ判定・表記ゆれ吸収）
 function findArtistMatches(query) {
-    const q = normalizeName(query);
-    if (!q) return [];
-    const qHira = katakanaToHiragana(q);
-
-    return existingArtists.filter(artist => {
-        const nameKey = normalizeName(artist.name);
-        const readingKey = katakanaToHiragana(normalizeName(artist.artist_initial || ''));
-        return nameKey.includes(q) || (readingKey !== '' && readingKey.includes(qHira));
-    }).slice(0, 10);
+    if (!normalizeName(query)) return [];
+    return existingArtists.filter(artist => artistMatchesQuery(artist, query)).slice(0, 10);
 }
 
 function hideArtistSuggest() {
@@ -1658,9 +1694,8 @@ async function executeDbSearch() {
     dbSelectAllCheckbox.checked = false;
     updateDbSearchNote(0);
 
-    // 既存の artists からあいまい検索
-    const normQuery = normalizeName(query);
-    const matchedArtists = existingArtists.filter(a => normalizeName(a.name).includes(normQuery));
+    // 既存の artists からあいまい検索（名前だけでなく読みでも照合する）
+    const matchedArtists = existingArtists.filter(a => artistMatchesQuery(a, query));
 
     if (matchedArtists.length === 0) {
         dbSearchResultsBody.innerHTML = '<tr><td colspan="2" style="text-align: center; color: #888;">該当する歌手が見つかりませんでした。</td></tr>';
