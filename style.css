@@ -907,6 +907,21 @@ body.light-text .song {
     border-bottom-color: rgba(255, 255, 255, 0.14);
 }
 
+/* 右上の3ボタン（おまかせ・全て開く・共有）：文字は曲リストと同じ色、背景はリストと同じ黒ガラス */
+body.light-text #omakase-button,
+body.light-text #toggle-all-button,
+body.light-text #share-button {
+    background: rgba(25, 25, 25, 0.35);
+    border-color: rgba(255, 255, 255, 0.25);
+    color: var(--artist-color, #eeeeee);
+}
+
+body.light-text #omakase-button:hover,
+body.light-text #toggle-all-button:hover,
+body.light-text #share-button:hover {
+    background: rgba(25, 25, 25, 0.55);
+}
+
 /* フィルターまわり（検索バー・下部ボタン・フィルターパネル・50音パネル）も暗いガラスに合わせる */
 body.light-text .menu-panel {
     background: rgba(25, 25, 25, 0.82);
