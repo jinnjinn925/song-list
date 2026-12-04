@@ -1019,6 +1019,32 @@ body.light-theme .omakase-actions button.primary {
 
 
 /* スクロールバーの有無で中央寄せの位置がずれないように、常にスクロールバー分の溝を確保する */
+/* ページ最下部の管理リンク：見る人には目立たないよう、ごく小さく薄く */
+#site-footer {
+    text-align: center;
+    padding: 20px 0 10px;
+    font-size: 11px;
+}
+
+#site-footer a {
+    color: rgba(0, 0, 0, 0.35);
+    text-decoration: none;
+}
+
+#site-footer .footer-sep {
+    color: rgba(0, 0, 0, 0.25);
+    margin: 0 4px;
+}
+
+body.light-text #site-footer a {
+    color: rgba(255, 255, 255, 0.35);
+}
+
+body.light-text #site-footer .footer-sep {
+    color: rgba(255, 255, 255, 0.25);
+}
+
+
 html {
     scrollbar-gutter: stable;
 }

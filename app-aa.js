@@ -916,6 +916,12 @@ function isLightColor(color) {
 function applyData(streamer, songs) {
     applyStreamerDesign(streamer);
 
+    // ページ最下部の目立たない管理リンク（配信者IDを引き継ぐ）
+    const adminLink = document.getElementById('admin-link');
+    if (adminLink && streamer.id) adminLink.href = `shinki/addddadddeletelete.html?id=${streamer.id}`;
+    const designLink = document.getElementById('design-link');
+    if (designLink && streamer.id) designLink.href = `shinki/custom/setting.html?id=${streamer.id}`;
+
     // ブラウザのタブや履歴で誰のページか分かるよう、タイトルへ名前と曲数を入れる
     document.title = `${streamer.name}の歌リスト（${songs.length}曲）`;
     const ogTitle = document.querySelector('meta[property="og:title"]');
