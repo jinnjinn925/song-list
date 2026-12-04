@@ -1599,8 +1599,37 @@ const dbSearchExecuteBtn = document.getElementById('db-search-execute-btn');
 const dbSearchResultsBody = document.getElementById('db-search-results-body');
 const dbSelectAllCheckbox = document.getElementById('db-select-all-checkbox');
 const addSelectedDbSongsBtn = document.getElementById('add-selected-db-songs-btn');
+const dbSearchNote = document.getElementById('db-search-note');
 
 let currentSearchedArtistName = '';
+
+// 登録済み曲の song_id 集合（DB検索結果から登録済みを除外する判定用）
+function getRegisteredSongIdSet() {
+    return new Set(
+        registeredSongsList
+            .map(song => song.song_id)
+            .filter(id => id !== null && id !== undefined)
+    );
+}
+
+// 検索結果から登録済みの曲を取り除き、除外した件数と一緒に返す
+function excludeRegisteredDbSongs(songs) {
+    const registeredIds = getRegisteredSongIdSet();
+    const visible = songs.filter(song => !registeredIds.has(song.id));
+    return { visible: visible, excludedCount: songs.length - visible.length };
+}
+
+// 登録済みを除外したことを知らせる注記の表示・非表示
+function updateDbSearchNote(excludedCount) {
+    if (!dbSearchNote) return;
+    if (excludedCount > 0) {
+        dbSearchNote.textContent = '登録済みの曲は表示していません。';
+        dbSearchNote.style.display = 'block';
+    } else {
+        dbSearchNote.textContent = '';
+        dbSearchNote.style.display = 'none';
+    }
+}
 
 // モーダル開閉
 if (openDbModalBtn) {
@@ -1627,6 +1656,7 @@ async function executeDbSearch() {
 
     dbSearchResultsBody.innerHTML = '<tr><td colspan="2" style="text-align: center;">検索中...</td></tr>';
     dbSelectAllCheckbox.checked = false;
+    updateDbSearchNote(0);
 
     // 既存の artists からあいまい検索
     const normQuery = normalizeName(query);
@@ -1642,7 +1672,7 @@ async function executeDbSearch() {
 
     const { data: songs, error } = await supabaseClient
         .from('songs')
-        .select('id, title, artist:artists(name)')
+        .select('id, title, title_initial, artist:artists(name, artist_initial)')
         .in('artist_id', artistIds)
         .order('title', { ascending: true });
 
@@ -1657,7 +1687,15 @@ async function executeDbSearch() {
         return;
     }
 
-    renderDbSearchResults(songs, matchedArtists.length > 1);
+    // 登録済みの曲は結果に出さない
+    const { visible, excludedCount } = excludeRegisteredDbSongs(songs);
+    updateDbSearchNote(excludedCount);
+    if (visible.length === 0) {
+        dbSearchResultsBody.innerHTML = '<tr><td colspan="2" style="text-align: center; color: #888;">該当する曲はすべて登録済みです。</td></tr>';
+        return;
+    }
+
+    renderDbSearchResults(visible, matchedArtists.length > 1);
 }
 
 // DB検索の結果一覧を描画する（歌手名検索・曲名検索で共用）
@@ -1671,8 +1709,11 @@ function renderDbSearchResults(songs, alwaysShowArtist) {
         const checkbox = document.createElement('input');
         checkbox.type = 'checkbox';
         checkbox.className = 'db-song-checkbox';
+        checkbox.dataset.songId = song.id;
         checkbox.dataset.artist = song.artist ? song.artist.name : currentSearchedArtistName;
+        checkbox.dataset.artistInitial = song.artist ? (song.artist.artist_initial || '') : '';
         checkbox.dataset.title = song.title;
+        checkbox.dataset.titleInitial = song.title_initial || '';
         selectTd.appendChild(checkbox);
 
         const titleTd = document.createElement('td');
@@ -1694,12 +1735,13 @@ async function executeDbTitleSearch() {
 
     dbSearchResultsBody.innerHTML = '<tr><td colspan="2" style="text-align: center;">検索中...</td></tr>';
     dbSelectAllCheckbox.checked = false;
+    updateDbSearchNote(0);
 
     // LIKEパターンとして解釈される文字は検索語から取り除く
     const safeQuery = query.replace(/[%_\\]/g, '');
     const readingQuery = katakanaToHiragana(safeQuery);
 
-    const selectColumns = 'id, title, title_initial, artist:artists(name)';
+    const selectColumns = 'id, title, title_initial, artist:artists(name, artist_initial)';
     const [titleRes, readingRes] = await Promise.all([
         supabaseClient.from('songs').select(selectColumns).ilike('title', `%${safeQuery}%`),
         supabaseClient.from('songs').select(selectColumns).ilike('title_initial', `%${readingQuery}%`)
@@ -1720,8 +1762,16 @@ async function executeDbTitleSearch() {
         return;
     }
 
+    // 登録済みの曲は結果に出さない（song_id 単位で判定するので、他歌手の同名曲は残る）
+    const { visible, excludedCount } = excludeRegisteredDbSongs(songs);
+    updateDbSearchNote(excludedCount);
+    if (visible.length === 0) {
+        dbSearchResultsBody.innerHTML = '<tr><td colspan="2" style="text-align: center; color: #888;">該当する曲はすべて登録済みです。</td></tr>';
+        return;
+    }
+
     currentSearchedArtistName = '';
-    renderDbSearchResults(songs, true);
+    renderDbSearchResults(visible, true);
 }
 
 if (dbTitleSearchExecuteBtn) {
@@ -1758,41 +1808,107 @@ if (dbSelectAllCheckbox) {
     });
 }
 
-// 選択した曲を入力欄に反映
+// 選択した曲をその場で登録する。
+// マスタ収録曲は読みが確定しているため、入力欄・読み確認を経由せず、
+// 通常の「まとめて登録する」と同じ管理Function（action: 'insert'）で登録する。
+// ステータスの初期値は通常の新規入力行のデフォルトと同じ（最後まで／自信なし）。
 if (addSelectedDbSongsBtn) {
-    addSelectedDbSongsBtn.addEventListener('click', () => {
+    addSelectedDbSongsBtn.addEventListener('click', async () => {
         const selectedCheckboxes = dbSearchResultsBody.querySelectorAll('.db-song-checkbox:checked');
         if (selectedCheckboxes.length === 0) {
             alert('曲を選択してください。');
             return;
         }
 
-        // 空の末尾行があれば活用、無ければ新規行追加
+        const streamerId = parseInt(document.getElementById('streamer-id').value, 10);
+        if (!Number.isInteger(streamerId)) {
+            alert('Streamer ID is invalid.');
+            return;
+        }
+
+        const managementKey = document.getElementById('management-key').value.trim();
+        if (!managementKey) {
+            alert('管理キーを入力してください。');
+            return;
+        }
+
+        const insertData = [];
         selectedCheckboxes.forEach((cb) => {
-            const artist = cb.dataset.artist;
-            const title = cb.dataset.title;
-
-            // 既存の入力行で空のものがあるか確認
-            const rows = inputBody.querySelectorAll('tr');
-            let filled = false;
-
-            for (let tr of rows) {
-                const artistInput = tr.querySelector('.row-artist');
-                const titleInput = tr.querySelector('.row-title');
-                if (artistInput && titleInput && !artistInput.value.trim() && !titleInput.value.trim()) {
-                    artistInput.value = artist;
-                    titleInput.value = title;
-                    filled = true;
-                    break;
-                }
-            }
-
-            if (!filled) {
-                addInputRow(artist, title);
-            }
+            insertData.push({
+                streamer_id: streamerId,
+                artist: cb.dataset.artist || '',
+                artist_initial: cb.dataset.artistInitial || '',
+                title: cb.dataset.title || '',
+                title_initial: cb.dataset.titleInitial || '',
+                complete: true,
+                confident: false
+            });
         });
 
-        closeModal();
-        alert(`${selectedCheckboxes.length}件の曲を入力欄に追加しました。「まとめて登録する」を押して確定してください。`);
+        addSelectedDbSongsBtn.disabled = true;
+
+        try {
+            // 登録の取り消し用に、登録前の streamer_songs のID一覧を控えておく（通常登録と同じ方式）
+            let idsBeforeInsert = new Set(registeredSongsList.map(song => song.id));
+            try {
+                const { data: currentRows } = await supabaseClient
+                    .from('streamer_songs')
+                    .select('id')
+                    .eq('streamer_id', streamerId);
+                if (currentRows) {
+                    idsBeforeInsert = new Set(currentRows.map(row => row.id));
+                }
+            } catch (e) {
+                // 取得できない場合は読み込み済みの一覧で代用する
+            }
+
+            const response = await fetch(`${supabaseUrl}/functions/v1/management`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    action: 'insert',
+                    streamer_id: streamerId,
+                    management_key: managementKey,
+                    songs: insertData
+                })
+            });
+
+            const result = await response.json();
+            if (!response.ok) {
+                alert(result.error || '曲の登録に失敗しました。');
+                return;
+            }
+
+            rememberCredentials();
+            await loadRegisteredSongs();
+
+            // 今回追加された行を特定し、「今の登録を取り消す」対象に含める（通常登録と同じ仕組み）
+            lastInsertedIds = registeredSongsList
+                .map(song => song.id)
+                .filter(id => !idsBeforeInsert.has(id));
+            const undoArea = document.getElementById('undo-insert-area');
+            if (undoArea) {
+                undoArea.style.display = lastInsertedIds.length > 0 ? 'block' : 'none';
+            }
+
+            // 登録した曲を検索結果から取り除く（再検索時も登録済みとして結果に出ない）
+            selectedCheckboxes.forEach((cb) => {
+                const tr = cb.closest('tr');
+                if (tr) tr.remove();
+            });
+            if (dbSelectAllCheckbox) dbSelectAllCheckbox.checked = false;
+            if (dbSearchResultsBody.querySelectorAll('tr').length === 0) {
+                dbSearchResultsBody.innerHTML = '<tr><td colspan="2" style="text-align: center; color: #888;">該当する曲はすべて登録済みです。</td></tr>';
+            }
+
+            closeModal();
+            message.style.color = 'green';
+            message.textContent = insertData.length + ' 曲の登録が完了しました。';
+        } catch (error) {
+            console.error(error);
+            alert('登録エラー: ' + error.message);
+        } finally {
+            addSelectedDbSongsBtn.disabled = false;
+        }
     });
 }
