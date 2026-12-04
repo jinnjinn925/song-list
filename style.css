@@ -909,7 +909,7 @@ body.light-text .song {
 
 /* フィルターまわり（検索バー・下部ボタン・フィルターパネル・50音パネル）も暗いガラスに合わせる */
 body.light-text .menu-panel {
-    background: rgba(25, 25, 25, 0.68);
+    background: rgba(25, 25, 25, 0.82);
     border-top-color: rgba(255, 255, 255, 0.15);
 }
 
@@ -949,7 +949,7 @@ body.light-text #menu-button span {
 
 body.light-text #mode-menu,
 body.light-text #artist-nav {
-    background: rgba(25, 25, 25, 0.72);
+    background: rgba(25, 25, 25, 0.88);
     border-color: rgba(255, 255, 255, 0.15);
 }
 
