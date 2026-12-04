@@ -353,8 +353,8 @@ main {
 }
 
 .tab-btn.active {
-    background: #ffffff;
-    color: #222222;
+    background: var(--theme-color, #222222);
+    color: #ffffff;
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
 }
 
@@ -973,6 +973,10 @@ body.light-text #artist-nav button {
 }
 
 body.light-theme .tag-full {
+    color: #222222;
+}
+
+body.light-theme .tab-btn.active {
     color: #222222;
 }
 
