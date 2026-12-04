@@ -18,6 +18,48 @@ let autoConfirmedRows = []; // 読みを自動確定し、確認画面に出さ�
 let existingArtists = [];
 let favoriteArtistNames = [];
 let registeredSongsList = []; // 登録済み楽曲の一覧データ保持用
+let lastInsertedIds = []; // 直近の登録で追加された streamer_songs のID（登録取り消し用）
+
+// ========================================
+// 管理キーの端末記憶（localStorage）
+// ========================================
+
+const CREDENTIALS_STORAGE_KEY = 'songlist.management.credentials';
+
+function loadStoredCredentials() {
+    try {
+        const raw = localStorage.getItem(CREDENTIALS_STORAGE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object') return null;
+        return parsed;
+    } catch (e) {
+        return null;
+    }
+}
+
+// 管理キーが正常に使えた操作の成功時に呼ぶ
+function rememberCredentials() {
+    try {
+        const streamerId = document.getElementById('streamer-id').value;
+        const managementKey = document.getElementById('management-key').value.trim();
+        if (!streamerId || !managementKey) return;
+        localStorage.setItem(
+            CREDENTIALS_STORAGE_KEY,
+            JSON.stringify({ streamerId: String(streamerId), managementKey: managementKey })
+        );
+    } catch (e) {
+        // 保存できなくても本来の処理は続行する
+    }
+}
+
+function forgetStoredCredentials() {
+    try {
+        localStorage.removeItem(CREDENTIALS_STORAGE_KEY);
+    } catch (e) {
+        // 何もしない
+    }
+}
 
 // DOM要素の取得
 const favoriteArtistsSelected = document.getElementById('favorite-artists-selected');
@@ -396,12 +438,19 @@ if (inputBody) {
 
 window.addEventListener('load', async () => {
     const urlParams = new URLSearchParams(window.location.search);
-    const streamerId = urlParams.get('id');
+    const storedCredentials = loadStoredCredentials();
+    const streamerId = urlParams.get('id') || (storedCredentials ? storedCredentials.streamerId : null);
 
     if (streamerId) {
         document.getElementById('streamer-id').value = streamerId;
     } else {
         alert('Streamer ID is missing from the URL.');
+    }
+
+    // この端末に記憶した管理キーがあれば自動入力する（同じストリーマーの分だけ）
+    if (storedCredentials && storedCredentials.managementKey &&
+        String(storedCredentials.streamerId) === String(streamerId)) {
+        document.getElementById('management-key').value = storedCredentials.managementKey;
     }
 
     await loadExistingArtists();
@@ -412,6 +461,14 @@ window.addEventListener('load', async () => {
     }
 
     loadRegisteredSongs();
+});
+
+// 「この端末に記憶したキーを消す」ボタン
+document.getElementById('forget-key-btn')?.addEventListener('click', () => {
+    forgetStoredCredentials();
+    document.getElementById('management-key').value = '';
+    message.style.color = '';
+    message.textContent = 'この端末に記憶した管理キーを消しました。';
 });
 
 function createStatusSelect(value = 'complete') {
@@ -821,8 +878,10 @@ document.getElementById('generate-btn')?.addEventListener('click', async () => {
                 // 重複曲は確認画面にバッジ付きで表示し、登録からは除外する
                 duplicateItems.push(item);
                 previewItems.push(item);
-            } else if (isKanaOnly(item.artist) && isKanaOnly(item.title)) {
-                // 曲名・歌手名ともカナのみの曲は読みを自動確定する
+            } else if (isKanaOnly(item.title) && (!item.isNewArtist || isKanaOnly(item.artist))) {
+                // 曲名がカナのみで、歌手の読みが確定している曲は読みを自動確定する。
+                // 歌手の読みが確定しているのは「歌手名がカナのみ」の場合と、
+                // 「既存歌手」の場合（読みはDBの artist_initial を使うため）。
                 autoConfirmedRows.push(item);
             } else {
                 previewItems.push(item);
@@ -946,6 +1005,20 @@ document.getElementById('submit-all-btn')?.addEventListener('click', async () =>
             return;
         }
 
+        // 登録の取り消し用に、登録前の streamer_songs のID一覧を控えておく
+        let idsBeforeInsert = new Set(registeredSongsList.map(song => song.id));
+        try {
+            const { data: currentRows } = await supabaseClient
+                .from('streamer_songs')
+                .select('id')
+                .eq('streamer_id', streamerId);
+            if (currentRows) {
+                idsBeforeInsert = new Set(currentRows.map(row => row.id));
+            }
+        } catch (e) {
+            // 取得できない場合は読み込み済みの一覧で代用する
+        }
+
         const response = await fetch(`${supabaseUrl}/functions/v1/management`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -969,6 +1042,7 @@ document.getElementById('submit-all-btn')?.addEventListener('click', async () =>
         }
         message.style.color = 'green';
         message.textContent = insertData.length + ' 曲の登録が完了しました。';
+        rememberCredentials();
 
         inputBody.innerHTML = '';
         previewBody.innerHTML = '';
@@ -986,6 +1060,15 @@ document.getElementById('submit-all-btn')?.addEventListener('click', async () =>
 
         await loadRegisteredSongs();
 
+        // 今回追加された行を特定し、「今の登録を取り消す」ボタンを出す
+        lastInsertedIds = registeredSongsList
+            .map(song => song.id)
+            .filter(id => !idsBeforeInsert.has(id));
+        const undoArea = document.getElementById('undo-insert-area');
+        if (undoArea) {
+            undoArea.style.display = lastInsertedIds.length > 0 ? 'block' : 'none';
+        }
+
         inputSection.style.display = 'block';
         previewSection.style.display = 'none';
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -995,6 +1078,55 @@ document.getElementById('submit-all-btn')?.addEventListener('click', async () =>
         message.textContent = '登録エラー: ' + error.message;
     } finally {
         button.disabled = false;
+    }
+});
+
+// 「今の登録を取り消す」ボタン（このページを開いている間だけ有効）
+document.getElementById('undo-insert-btn')?.addEventListener('click', async () => {
+    if (!lastInsertedIds.length) return;
+
+    const streamerId = parseInt(document.getElementById('streamer-id').value, 10);
+    const managementKey = document.getElementById('management-key').value.trim();
+    if (!managementKey) {
+        alert('管理キーを入力してください。');
+        return;
+    }
+    if (!confirm(lastInsertedIds.length + '曲の登録を取り消します。\n\nこの操作は元に戻せません。')) return;
+
+    const undoBtn = document.getElementById('undo-insert-btn');
+    undoBtn.disabled = true;
+    message.style.color = '';
+    message.textContent = '登録を取り消しています...';
+
+    try {
+        const response = await fetch(`${supabaseUrl}/functions/v1/management`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                action: 'delete',
+                streamer_id: streamerId,
+                management_key: managementKey,
+                song_ids: lastInsertedIds
+            })
+        });
+
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || '登録の取り消しに失敗しました。');
+
+        const count = lastInsertedIds.length;
+        lastInsertedIds = [];
+        const undoArea = document.getElementById('undo-insert-area');
+        if (undoArea) undoArea.style.display = 'none';
+
+        message.style.color = 'green';
+        message.textContent = count + '曲の登録を取り消しました。';
+        await loadRegisteredSongs();
+    } catch (error) {
+        console.error(error);
+        message.style.color = 'red';
+        message.textContent = '登録の取り消しに失敗しました：' + error.message;
+    } finally {
+        undoBtn.disabled = false;
     }
 });
 
@@ -1198,6 +1330,7 @@ if (deleteSelectedBtn) {
 
             message.style.color = 'green';
             message.textContent = `${ids.length}曲を削除しました。`;
+            rememberCredentials();
             await loadRegisteredSongs();
         } catch (error) {
             console.error(error);
@@ -1273,6 +1406,7 @@ if (saveRegisteredChangesBtn) {
 
             message.style.color = 'green';
             message.textContent = '歌える状態・自信曲の変更を保存しました。';
+            rememberCredentials();
             await loadRegisteredSongs();
         } catch (err) {
             console.error(err);
@@ -1348,6 +1482,7 @@ if (resetManagementKeyBtn) {
             resetMessage.textContent = '管理キーを再設定しました。新しい管理キーを使ってください。';
 
             document.getElementById('management-key').value = newKey;
+            rememberCredentials();
             document.getElementById('reset-key').value = '';
             document.getElementById('new-management-key').value = '';
             document.getElementById('new-management-key-confirm').value = '';
@@ -1424,6 +1559,7 @@ document.getElementById('update-favorites-btn')?.addEventListener('click', async
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || '更新に失敗しました');
 
+        rememberCredentials();
         alert('定番歌手を保存しました');
     } catch (err) {
         console.error(err);
@@ -1444,6 +1580,8 @@ const openDbModalBtn = document.getElementById('open-db-search-modal-btn');
 const closeDbModalBtn = document.getElementById('close-db-search-modal-btn');
 const closeDbModalSubBtn = document.getElementById('close-modal-sub-btn');
 const dbArtistSearchInput = document.getElementById('db-artist-search-input');
+const dbTitleSearchInput = document.getElementById('db-title-search-input');
+const dbTitleSearchExecuteBtn = document.getElementById('db-title-search-execute-btn');
 const dbSearchExecuteBtn = document.getElementById('db-search-execute-btn');
 const dbSearchResultsBody = document.getElementById('db-search-results-body');
 const dbSelectAllCheckbox = document.getElementById('db-select-all-checkbox');
@@ -1506,6 +1644,11 @@ async function executeDbSearch() {
         return;
     }
 
+    renderDbSearchResults(songs, matchedArtists.length > 1);
+}
+
+// DB検索の結果一覧を描画する（歌手名検索・曲名検索で共用）
+function renderDbSearchResults(songs, alwaysShowArtist) {
     dbSearchResultsBody.innerHTML = '';
     songs.forEach(song => {
         const tr = document.createElement('tr');
@@ -1520,11 +1663,64 @@ async function executeDbSearch() {
         selectTd.appendChild(checkbox);
 
         const titleTd = document.createElement('td');
-        titleTd.textContent = song.title + (matchedArtists.length > 1 ? ` (${song.artist.name})` : '');
+        titleTd.textContent = song.title + (alwaysShowArtist && song.artist ? ` (${song.artist.name})` : '');
 
         tr.appendChild(selectTd);
         tr.appendChild(titleTd);
         dbSearchResultsBody.appendChild(tr);
+    });
+}
+
+// 曲名での検索処理（曲名の読み title_initial でも検索できる）
+async function executeDbTitleSearch() {
+    const query = dbTitleSearchInput.value.trim();
+    if (!query) {
+        alert('曲名を入力してください。');
+        return;
+    }
+
+    dbSearchResultsBody.innerHTML = '<tr><td colspan="2" style="text-align: center;">検索中...</td></tr>';
+    dbSelectAllCheckbox.checked = false;
+
+    // LIKEパターンとして解釈される文字は検索語から取り除く
+    const safeQuery = query.replace(/[%_\\]/g, '');
+    const readingQuery = katakanaToHiragana(safeQuery);
+
+    const selectColumns = 'id, title, title_initial, artist:artists(name)';
+    const [titleRes, readingRes] = await Promise.all([
+        supabaseClient.from('songs').select(selectColumns).ilike('title', `%${safeQuery}%`),
+        supabaseClient.from('songs').select(selectColumns).ilike('title_initial', `%${readingQuery}%`)
+    ]);
+
+    if (titleRes.error || readingRes.error) {
+        console.error(titleRes.error || readingRes.error);
+        dbSearchResultsBody.innerHTML = '<tr><td colspan="2" style="text-align: center; color: red;">検索エラーが発生しました。</td></tr>';
+        return;
+    }
+
+    const merged = new Map();
+    [...(titleRes.data || []), ...(readingRes.data || [])].forEach(song => merged.set(song.id, song));
+    const songs = [...merged.values()].sort((a, b) => a.title.localeCompare(b.title, 'ja'));
+
+    if (songs.length === 0) {
+        dbSearchResultsBody.innerHTML = '<tr><td colspan="2" style="text-align: center; color: #888;">該当する曲が見つかりませんでした。</td></tr>';
+        return;
+    }
+
+    currentSearchedArtistName = '';
+    renderDbSearchResults(songs, true);
+}
+
+if (dbTitleSearchExecuteBtn) {
+    dbTitleSearchExecuteBtn.addEventListener('click', executeDbTitleSearch);
+}
+
+if (dbTitleSearchInput) {
+    dbTitleSearchInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            executeDbTitleSearch();
+        }
     });
 }
 

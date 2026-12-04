@@ -1776,3 +1776,23 @@ h3 {
     font-size: 0.85em;
     margin-left: 8px;
 }
+
+/* ========================================
+   管理キーの端末記憶・登録の取り消し
+   ======================================== */
+
+.remember-key-note {
+    color: #666;
+    font-size: 0.85em;
+    margin: 10px 0 6px;
+}
+
+#undo-insert-area {
+    margin-top: 12px;
+}
+
+.undo-insert-note {
+    color: #666;
+    font-size: 0.85em;
+    margin-top: 6px;
+}
