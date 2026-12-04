@@ -447,6 +447,19 @@ window.addEventListener('load', async () => {
         alert('Streamer ID is missing from the URL.');
     }
 
+    // 「リストに戻る」リンクに、この配信者のリストURL（?streamer=url_id）をセットする
+    const backToListLink = document.getElementById('back-to-list');
+    if (backToListLink && streamerId) {
+        const { data: streamerRow } = await supabaseClient
+            .from('streamers')
+            .select('url_id')
+            .eq('id', streamerId)
+            .maybeSingle();
+        if (streamerRow && streamerRow.url_id) {
+            backToListLink.href = `../index.html?streamer=${encodeURIComponent(streamerRow.url_id)}`;
+        }
+    }
+
     // この端末に記憶した管理キーがあれば自動入力する（同じストリーマーの分だけ）
     if (storedCredentials && storedCredentials.managementKey &&
         String(storedCredentials.streamerId) === String(streamerId)) {

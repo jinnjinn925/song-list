@@ -476,7 +476,7 @@ async function loadCurrentDesign(id) {
 // DBのカラム名: title_color を指定
 const { data, error} = await supabaseClient
 .from('streamers')
-.select('font_family, theme_color, title_color, artist_color, background_image')
+.select('font_family, theme_color, title_color, artist_color, background_image, url_id')
 .eq('id', id)
 .maybeSingle();
 
@@ -491,6 +491,8 @@ if (data.theme_color) syncThemeColor(data.theme_color);
 if (data.title_color) syncTitleTextColor(data.title_color);
 if (data.artist_color) syncArtistTextColor(data.artist_color);
 if (bgUrlInput && data.background_image) bgUrlInput.value = data.background_image;
+const backToListLink = document.getElementById('back-to-list');
+if (backToListLink && data.url_id) backToListLink.href = `../../index.html?streamer=${encodeURIComponent(data.url_id)}`;
 updatePreview();
 }
 }
