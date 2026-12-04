@@ -280,6 +280,18 @@
       white-space: nowrap;
     }
 
+    .pv-brand {
+      text-align: center;
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      color: rgba(0, 0, 0, 0.4);
+      padding: 10px 0 4px;
+    }
+
+    .phone-preview.pv-light-text .pv-brand {
+      color: rgba(255, 255, 255, 0.45);
+    }
+
     .pv-tag-full {
       background: var(--pv-theme);
       color: #ffffff;
@@ -367,6 +379,7 @@
 <body>
 
 <main class="add-main" style="max-width: 600px; margin: 0 auto; padding: 20px;">
+  <div style="display: flex; align-items: center; gap: 6px; font-size: 13px; color: #999; margin-bottom: 6px;"><img src="../../favicon.svg" alt="" style="width: 20px; height: 20px; border-radius: 5px;">ふわりすと</div>
   <h2>配信者デザイン設定</h2>
 
 
@@ -545,6 +558,7 @@
               </div>
               <div class="pv-song">曲名サンプルD<span class="pv-tag pv-tag-new">NEW</span></div>
             </div>
+            <div class="pv-brand">ふわりすと</div>
           </div>
         </div>
         <div id="contrast-warning" class="contrast-warning" style="display:none;"></div>

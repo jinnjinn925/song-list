@@ -988,6 +988,7 @@ function openShareCard() {
         overlay.id = 'share-overlay';
         overlay.innerHTML = `
             <div class="share-card">
+                <div class="share-brand">ふわりすと</div>
                 <div class="share-title"></div>
                 <div class="share-qr"></div>
                 <div class="share-url"></div>
@@ -1018,7 +1019,7 @@ function openShareCard() {
                 const quiet = 4;
                 const qrSize = (count + quiet * 2) * cell;
                 const W = Math.max(qrSize + 80, 560);
-                const H = qrSize + 176;
+                const H = qrSize + 192;
                 const canvas = document.createElement('canvas');
                 canvas.width = W;
                 canvas.height = H;
@@ -1042,6 +1043,9 @@ function openShareCard() {
                 ctx.fillStyle = '#666666';
                 ctx.font = '20px sans-serif';
                 ctx.fillText(url, W / 2, oy + qrSize + 46);
+                ctx.fillStyle = '#e02881';
+                ctx.font = '600 20px sans-serif';
+                ctx.fillText('ふわりすと', W / 2, oy + qrSize + 82);
                 canvas.toBlob((blob) => {
                     if (!blob) {
                         showToast('保存できませんでした');
@@ -1049,7 +1053,7 @@ function openShareCard() {
                     }
                     const a = document.createElement('a');
                     a.href = URL.createObjectURL(blob);
-                    a.download = 'song-list-qr.png';
+                    a.download = 'fuwarist-qr.png';
                     document.body.appendChild(a);
                     a.click();
                     a.remove();

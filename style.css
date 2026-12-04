@@ -1086,6 +1086,14 @@ html {
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
 }
 
+.share-brand {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    color: #e02881;
+    margin-bottom: 4px;
+}
+
 .share-title {
     font-size: 16px;
     font-weight: 700;
@@ -1139,4 +1147,26 @@ html {
     background: var(--theme-color, #333333);
     border-color: var(--theme-color, #333333);
     color: #ffffff;
+}
+
+/* ブランドフッター（全ページ共通で最下部に表示） */
+#brand-footer {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 18px 0 26px;
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    color: rgba(0, 0, 0, 0.4);
+}
+
+#brand-footer img {
+    width: 18px;
+    height: 18px;
+    border-radius: 5px;
+}
+
+body.light-text #brand-footer {
+    color: rgba(255, 255, 255, 0.45);
 }
