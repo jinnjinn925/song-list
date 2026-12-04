@@ -914,11 +914,22 @@ function isLightColor(color) {
 function applyData(streamer, songs) {
     applyStreamerDesign(streamer);
 
-    // ページ最下部の目立たない管理リンク（配信者IDを引き継ぐ）
+    // ページ最下部の管理リンク（配信者IDを引き継ぐ）
     const adminLink = document.getElementById('admin-link');
     if (adminLink && streamer.id) adminLink.href = `shinki/addddadddeletelete.html?id=${streamer.id}`;
     const designLink = document.getElementById('design-link');
     if (designLink && streamer.id) designLink.href = `shinki/custom/setting.html?id=${streamer.id}`;
+
+    // 管理リンクは、この端末に管理キーの記憶がある配信者本人にだけ表示する
+    try {
+        const storedCredentials = JSON.parse(localStorage.getItem('songlist.management.credentials') || 'null');
+        const footer = document.getElementById('site-footer');
+        if (footer && storedCredentials && String(storedCredentials.streamerId) === String(streamer.id)) {
+            footer.hidden = false;
+        }
+    } catch (e) {
+        // 記憶が無い・読めない場合はリンクを出さない
+    }
 
     // ブラウザのタブや履歴で誰のページか分かるよう、タイトルへ名前と曲数を入れる
     document.title = `${streamer.name}の歌リスト（${songs.length}曲）`;
