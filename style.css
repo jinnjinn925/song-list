@@ -67,24 +67,9 @@ main {
     color: #555;
 }
 
-/* 配信者名と曲数：背景画像の上でも読めるよう、うしろにガラスを敷く */
-#streamer-name {
-    display: inline-block;
-    padding: 6px 14px;
-    border-radius: 14px;
-    background: rgba(255, 255, 255, 0.45);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-}
-
-#song-count {
-    display: inline-block;
-    padding: 3px 10px;
-    border-radius: 9999px;
-    background: rgba(255, 255, 255, 0.45);
-    color: #444444;
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
+/* 配信者名まわり：プレートではなく、上からふわっとかかるグラデーションで読めるようにする */
+#page-header {
+    background: linear-gradient(to bottom, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0));
 }
 
 
@@ -927,12 +912,11 @@ body.light-text .song {
     border-bottom-color: rgba(255, 255, 255, 0.14);
 }
 
-body.light-text #streamer-name {
-    background: rgba(25, 25, 25, 0.35);
+body.light-text #page-header {
+    background: linear-gradient(to bottom, rgba(25, 25, 25, 0.5), rgba(25, 25, 25, 0));
 }
 
 body.light-text #song-count {
-    background: rgba(25, 25, 25, 0.35);
     color: #d8d8d8;
 }
 
