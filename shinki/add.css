@@ -1764,12 +1764,19 @@ h3 {
     #db-search-results-body td {
         margin: 0;
         padding: 0;
+        width: auto;
     }
 
     #db-search-results-body td.checkbox-cell {
         margin-right: 12px;
         display: flex;
         align-items: center;
+        flex: 0 0 auto;
+    }
+
+    #db-search-results-body td:last-child {
+        flex: 1;
+        min-width: 0;
     }
 
     #db-search-results-body td.checkbox-cell input[type="checkbox"] {
