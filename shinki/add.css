@@ -486,6 +486,57 @@ h3 {
 
 
 /* =========================
+   画面移動ナビゲーション（ボタン型リンク）
+========================= */
+
+.screen-nav {
+    display: flex;
+
+    flex-wrap: wrap;
+
+    gap: 10px;
+
+    margin-top: 10px;
+}
+
+
+.nav-button {
+    display: inline-flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    min-height: 44px;
+
+    padding:
+        9px 18px;
+
+    background: #e9eeee;
+
+    color: #34495e;
+
+    border:
+        1px solid #d5dbdb;
+
+    border-radius: 999px;
+
+    font-size: 14px;
+
+    font-weight: bold;
+
+    text-decoration: none;
+
+    cursor: pointer;
+}
+
+
+.nav-button:hover {
+    background: #dde3e3;
+}
+
+
+/* =========================
    メッセージ
 ========================= */
 

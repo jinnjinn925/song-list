@@ -1050,6 +1050,31 @@ body.light-text #site-footer .footer-sep {
     color: rgba(255, 255, 255, 0.25);
 }
 
+/* 管理リンクは小さなボタンとして横に並べる（色味は従来どおり控えめに） */
+#site-footer a.footer-nav-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 8px 20px;
+    border: 1px solid rgba(0, 0, 0, 0.18);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.5);
+    color: rgba(0, 0, 0, 0.55);
+    font-size: 12px;
+    text-decoration: none;
+}
+
+#site-footer a.footer-nav-btn + a.footer-nav-btn {
+    margin-left: 8px;
+}
+
+body.light-text #site-footer a.footer-nav-btn {
+    border-color: rgba(255, 255, 255, 0.4);
+    background: rgba(255, 255, 255, 0.12);
+    color: rgba(255, 255, 255, 0.8);
+}
+
 
 html {
     scrollbar-gutter: stable;
