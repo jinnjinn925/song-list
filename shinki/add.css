@@ -55,6 +55,16 @@ body {
 }
 
 
+/* カードの上に置くブランド表示（カードの横幅・内側余白に揃える） */
+.brand-above-card {
+    max-width: 1100px;
+
+    margin: 0 auto 10px;
+
+    padding: 0 20px;
+}
+
+
 h2 {
     margin: 0 0 24px;
 
@@ -486,6 +496,57 @@ h3 {
 
 
 /* =========================
+   画面移動ナビゲーション（ボタン型リンク）
+========================= */
+
+.screen-nav {
+    display: flex;
+
+    flex-wrap: wrap;
+
+    gap: 10px;
+
+    margin-top: 10px;
+}
+
+
+.nav-button {
+    display: inline-flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    min-height: 44px;
+
+    padding:
+        9px 18px;
+
+    background: #e9eeee;
+
+    color: #34495e;
+
+    border:
+        1px solid #d5dbdb;
+
+    border-radius: 999px;
+
+    font-size: 14px;
+
+    font-weight: bold;
+
+    text-decoration: none;
+
+    cursor: pointer;
+}
+
+
+.nav-button:hover {
+    background: #dde3e3;
+}
+
+
+/* =========================
    メッセージ
 ========================= */
 
@@ -516,6 +577,11 @@ h3 {
         padding: 14px;
 
         border-radius: 10px;
+    }
+
+
+    .brand-above-card {
+        padding: 0 14px;
     }
 
 
