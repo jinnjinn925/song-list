@@ -1653,20 +1653,18 @@ h3 {
         grid-row: 1;
         font-weight: bold;
         font-size: 14px;
-        white-space: normal;
-        overflow: visible;
-        text-overflow: clip;
-        word-break: break-word;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
 
     #registered-body td:nth-child(3) {
         grid-column: 3;
         grid-row: 1;
         font-size: 14px;
-        white-space: normal;
-        overflow: visible;
-        text-overflow: clip;
-        word-break: break-word;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
 
     #registered-body td:nth-child(4) {
