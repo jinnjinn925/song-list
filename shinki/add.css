@@ -581,7 +581,7 @@ h3 {
 
 
     .brand-above-card {
-        padding: 0 14px;
+        padding: 24px 14px 0;
     }
 
 
@@ -1138,6 +1138,10 @@ h3 {
             "Hiragino Kaku Gothic ProN",
             "Yu Gothic",
             sans-serif;
+    }
+
+    .brand-above-card {
+        padding-top: 24px;
     }
 
     button,
